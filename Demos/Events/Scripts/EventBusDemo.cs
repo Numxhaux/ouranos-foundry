@@ -28,14 +28,8 @@ public partial class EventBusDemo : Control
 
     public override void _EnterTree()
     {
-        EventBus.Subscribe<EnemyDefeated>(
-            this,
-            evt => Log($"Defeated a {evt.Enemy} (+{evt.Experience} XP).")
-        );
-        EventBus.Subscribe<NamedEvent>(
-            this,
-            evt => Log($"Named event '{evt.Name}' ({evt.Payload}).")
-        );
+        EventBus.Subscribe<EnemyDefeated>(this, OnEnemyDefeated);
+        EventBus.Subscribe<NamedEvent>(this, OnNamedEvent);
     }
 
     public override void _Ready()
@@ -78,6 +72,16 @@ public partial class EventBusDemo : Control
                 $"Subscribers: EnemyDefeated {EventBus.SubscriberCount<EnemyDefeated>()}, "
                 + $"NamedEvent {EventBus.SubscriberCount<NamedEvent>()}";
         }
+    }
+
+    private void OnEnemyDefeated(EnemyDefeated evt)
+    {
+        Log($"Defeated a {evt.Enemy} (+{evt.Experience} XP).");
+    }
+
+    private void OnNamedEvent(NamedEvent evt)
+    {
+        Log($"Named event '{evt.Name}' ({evt.Payload}).");
     }
 
     private void Log(string message)

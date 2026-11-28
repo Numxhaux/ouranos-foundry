@@ -191,6 +191,39 @@ public class EventBusTests
     }
 
     [TestCase]
+    public void Subscribe_WithOwner_WhenTheHandlersNodeIsFreed_DeliversNothing()
+    {
+        // Arrange: the owner subscribes on behalf of another node.
+        var owner = new Node();
+        var recorder = new EventRecorder();
+        EventBus.Subscribe<OwnedHandlerFreed>(owner, recorder.Record);
+
+        // Act
+        recorder.Free();
+        EventBus.Publish(new OwnedHandlerFreed());
+
+        // Assert
+        recorder.Received.ShouldBeEmpty();
+        EventBus.SubscriberCount<OwnedHandlerFreed>().ShouldBe(0);
+
+        owner.Free();
+    }
+
+    [TestCase]
+    public void Subscribe_WithANullHandler_Throws()
+    {
+        // Arrange
+        var owner = new Node();
+
+        // Act & Assert
+        Should.Throw<ArgumentNullException>(() => EventBus.Subscribe<Delivered>(null!));
+        Should.Throw<ArgumentNullException>(() => EventBus.Subscribe<Delivered>(owner, null!));
+        EventBus.SubscriberCount<Delivered>().ShouldBe(0);
+
+        owner.Free();
+    }
+
+    [TestCase]
     public void Dispose_WithOwner_DisconnectsFromTheOwner()
     {
         // Arrange
@@ -228,6 +261,8 @@ public class EventBusTests
     private sealed record OwnerFreed;
 
     private sealed record HandlerFreed;
+
+    private sealed record OwnedHandlerFreed;
 
     private sealed record OwnerDisposed;
 }
