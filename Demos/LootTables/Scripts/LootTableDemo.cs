@@ -104,7 +104,7 @@ public partial class LootTableDemo : Control
         }
 
         _resultsLabel.AppendText(
-            $"[color=green]Rolled '{table.DisplayName}' (seed: {seed})[/color]\n"
+            $"[color=green]Rolled '{table.DisplayName}' (roller seed: {seed})[/color]\n"
         );
 
         foreach (var result in results)

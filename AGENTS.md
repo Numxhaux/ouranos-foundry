@@ -194,7 +194,7 @@ Write every issue and PR from the templates in [`docs/templates/`](docs/template
 - Call `rng.Derive()` to create independent sub-streams for nested or parallel work.
 - For weighted picks use `Core.Utils.WeightedRandom` (`Pick`/`PickIndex`), not a hand-rolled cumulative loop.
 - To expose randomness to the inspector or GDScript, export a `FoundryRandom` resource (seed + salt) or a `long Seed` (`SeededRng` isn't a Variant type, so APIs that take one are C#-only).
-- Never use `System.Random`, `GD.Randi()`/`GD.Randf()` or `RandomNumberGenerator` in features. Demos may seed from the clock.
+- Never use `System.Random`, `GD.Randi()`/`GD.Randf()` or `RandomNumberGenerator` in features. Demos may seed from the clock; a feature may only behind an opt-out export (`LootTableRoller.AutoSeed`).
 
 ### Per-feature
 - **Loot tables:** `Features/LootTables/README.md`. Covers the entry hierarchy, `IsEligible`/`Resolve` overrides, and the depth and cycle limits.

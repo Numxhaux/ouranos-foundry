@@ -296,6 +296,21 @@ public class SeededRngTests
     }
 
     [TestCase]
+    public void Next_WithRangeWiderThanInt_ReturnsValuesInRange()
+    {
+        // Arrange: max - min doesn't fit in an int.
+        var rng = new SeededRng(42);
+        const int min = -2_000_000_000;
+        const int max = 2_000_000_000;
+
+        // Act & Assert
+        for (var i = 0; i < 1000; i++)
+        {
+            rng.Next(min, max).ShouldBeInRange(min, max - 1);
+        }
+    }
+
+    [TestCase]
     public void Next_WithNegativeRange_ReturnsValuesInRange()
     {
         // Arrange
@@ -453,8 +468,8 @@ public class SeededRngTests
         var expected = samples / (double)counts.Length;
         foreach (var count in counts)
         {
-            // ±5% of the expected count is ~10 standard deviations at these sample sizes,
-            // yet far tighter than the skew a biased reduction of a small range would show.
+            // A sanity check: ±5% of the expected count is ~10 standard deviations at these
+            // sample sizes. Modulo bias on a 64-bit source is too small to observe statistically.
             count.ShouldBeInRange((int)(expected * 0.95), (int)(expected * 1.05));
         }
     }

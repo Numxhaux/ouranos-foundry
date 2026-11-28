@@ -126,6 +126,7 @@ public class LootTableRollerTests
 
         // Assert
         roller.AutoSeed.ShouldBeFalse();
+        roller.ActiveSeed.ShouldBe(99);
         Describe(roller.Roll()).ShouldBe(Describe(reference.Roll()));
 
         roller.Free();
