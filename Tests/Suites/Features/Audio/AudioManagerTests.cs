@@ -152,6 +152,27 @@ public class AudioManagerTests
     }
 
     [TestCase]
+    public void SaveThenLoad_KeepsABusMixedAboveFullVolume()
+    {
+        // Arrange
+        AddBus(TestBus);
+        var manager = CreateManager();
+        var index = AudioServer.GetBusIndex(TestBus);
+        AudioServer.SetBusVolumeDb(index, 6f);
+        var data = manager.Save();
+        AudioServer.SetBusVolumeDb(index, 0f);
+
+        // Act
+        manager.Load(data);
+
+        // Assert
+        AudioServer.GetBusVolumeDb(index).ShouldBe(6f, 0.01f);
+
+        manager.Free();
+        RemoveBus(TestBus);
+    }
+
+    [TestCase]
     public void Load_IgnoresBusesMissingFromTheLayout()
     {
         // Arrange

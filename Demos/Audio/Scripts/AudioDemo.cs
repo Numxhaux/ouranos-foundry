@@ -70,12 +70,8 @@ public partial class AudioDemo : Control
         AddButton(SoundButtons, "Blip", () => sounds.Play(Blip));
         AddButton(SoundButtons, $"Spam {SpamCount} blips", () => Spam(() => sounds.Play(Blip)));
         AddButton(SoundButtons, $"Spam {SpamCount} zaps", () => Spam(() => sounds.Play(Zap)));
-        AddButton(SoundButtons, "Blip left", () => sounds.Play2D(Blip, new Vector2(0, Size.Y / 2)));
-        AddButton(
-            SoundButtons,
-            "Blip right",
-            () => sounds.Play2D(Blip, new Vector2(Size.X, Size.Y / 2))
-        );
+        AddButton(SoundButtons, "Blip left", () => PlayBlipAt(0f));
+        AddButton(SoundButtons, "Blip right", () => PlayBlipAt(Size.X));
 
         var music = Audio.Music;
         foreach (var track in Tracks)
@@ -101,6 +97,11 @@ public partial class AudioDemo : Control
                 volumeSlider.DragEnded += OnVolumeDragEnded;
             }
         }
+    }
+
+    private void PlayBlipAt(float x)
+    {
+        Audio?.Sounds.Play2D(Blip, new Vector2(x, Size.Y / 2));
     }
 
     public override void _ExitTree()

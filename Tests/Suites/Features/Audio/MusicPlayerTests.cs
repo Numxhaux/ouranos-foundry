@@ -70,6 +70,42 @@ public class MusicPlayerTests
     }
 
     [TestCase]
+    public void Play_WhenTheTrackEndsOnItsOwn_ReportsTheStopAndCanPlayItAgain()
+    {
+        // Arrange
+        var (music, changes) = CreatePlayer();
+        var track = AudioTestStreams.Silent();
+        music.Play(track, 0f);
+
+        // Act
+        EndCurrentTrack(music);
+        var afterEnd = music.CurrentTrack;
+        music.Play(track, 0f);
+
+        // Assert
+        afterEnd.ShouldBeNull();
+        music.CurrentTrack.ShouldBe(track);
+        changes.ShouldBe([track, null, track]);
+
+        music.Free();
+    }
+
+    [TestCase]
+    public void Play_WhenOutsideTheTree_DoesNotStartTheTrack()
+    {
+        // Arrange
+        var music = new MusicPlayer();
+
+        // Act
+        music.Play(AudioTestStreams.Silent());
+
+        // Assert
+        music.CurrentTrack.ShouldBeNull();
+
+        music.Free();
+    }
+
+    [TestCase]
     public void Play_WhenAnotherTrackIsPlaying_CrossfadesAndStopsIt()
     {
         // Arrange
