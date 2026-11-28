@@ -294,6 +294,39 @@ public class StatBlockTests
     }
 
     [TestCase]
+    public void Stats_WhenMinValueIsAboveMaxValue_SkipsThatStat()
+    {
+        // Arrange
+        var (block, _) = CreateBlock(MakeStat("broken", min: 10f, max: 5f), MakeStat());
+
+        // Act
+        var value = block.GetValue("strength");
+
+        // Assert
+        value.ShouldBe(10f);
+        block.HasStat("broken").ShouldBeFalse();
+
+        block.Free();
+    }
+
+    [TestCase]
+    public void RemoveModifiersFrom_WhenSourceIsNull_RemovesNothing()
+    {
+        // Arrange: a freed source reaches the block as null when called from GDScript.
+        var (block, _) = CreateBlock();
+        block.AddModifier(MakeModifier(StatModifierOperation.Add, 5f));
+
+        // Act
+        var removed = block.RemoveModifiersFrom(null);
+
+        // Assert
+        removed.ShouldBe(0);
+        block.GetValue("strength").ShouldBe(15f);
+
+        block.Free();
+    }
+
+    [TestCase]
     public void Recalculate_AfterEditingAnAppliedModifier_PicksUpTheChange()
     {
         // Arrange
