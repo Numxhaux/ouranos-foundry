@@ -99,15 +99,12 @@ public class StateMachineTests
         // Arrange
         var log = new List<string>();
         var machine = new StateMachine<Mode>(Mode.Idle);
-        machine.Configure(
-            Mode.Dash,
-            onEnter: _ =>
-            {
-                log.Add("Dash.Enter");
-                machine.TransitionTo(Mode.Move);
-                log.Add("Dash.Enter.End");
-            }
-        );
+        machine.Configure(Mode.Dash, onEnter: _ =>
+        {
+            log.Add("Dash.Enter");
+            machine.TransitionTo(Mode.Move);
+            log.Add("Dash.Enter.End");
+        });
         machine.Configure(Mode.Move, onEnter: _ => log.Add("Move.Enter"));
         machine.Start();
 
@@ -137,14 +134,11 @@ public class StateMachineTests
         // Arrange
         var log = new List<string>();
         var machine = new StateMachine<Mode>(Mode.Idle);
-        machine.Configure(
-            Mode.Idle,
-            onEnter: _ =>
-            {
-                machine.TransitionTo(Mode.Move);
-                log.Add("Idle.Enter.End");
-            }
-        );
+        machine.Configure(Mode.Idle, onEnter: _ =>
+        {
+            machine.TransitionTo(Mode.Move);
+            log.Add("Idle.Enter.End");
+        });
         machine.Configure(Mode.Move, onEnter: previous => log.Add($"Move.Enter({previous})"));
 
         // Act
