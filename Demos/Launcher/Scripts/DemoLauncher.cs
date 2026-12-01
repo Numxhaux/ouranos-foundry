@@ -7,6 +7,7 @@ public partial class DemoLauncher : Control
     private static readonly (string Name, string ScenePath)[] Demos =
     [
         ("Audio", "res://Demos/Audio/Scenes/AudioDemo.tscn"),
+        ("Event Bus", "res://Demos/Events/Scenes/EventBusDemo.tscn"),
         ("Health", "res://Demos/Health/Scenes/HealthDemo.tscn"),
         ("Loot Tables", "res://Demos/LootTables/Scenes/LootTableDemo.tscn"),
         ("Persistence", "res://Demos/Persistence/Scenes/PersistenceDemo.tscn"),
@@ -14,6 +15,7 @@ public partial class DemoLauncher : Control
             "Procedural Generation",
             "res://Demos/ProceduralGeneration/Scenes/ProceduralGeneration.tscn"
         ),
+        ("Stats", "res://Demos/Stats/Scenes/StatsDemo.tscn"),
         ("State Machine", "res://Demos/StateMachine/Scenes/StateMachineDemo.tscn"),
         ("Status Effects", "res://Demos/StatusEffects/Scenes/StatusEffectsDemo.tscn"),
     ];

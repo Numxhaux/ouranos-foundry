@@ -21,6 +21,8 @@ Shared Godot C# library for building games. Features are self-contained vertical
 | [ProceduralGeneration](addons/ouranos_foundry/Features/ProceduralGeneration/README.md) | Seeded world blueprint and on-demand chunk generation pipeline |
 | [StatusEffects](addons/ouranos_foundry/Features/StatusEffects/README.md) | Timed, ticking and stacking buffs and debuffs with a buff bar |
 | [StateMachine](addons/ouranos_foundry/Core/README.md#state-machine) (Core) | `StateMachine`/`State` nodes, debug labels and a pure C# `StateMachine<TState>` |
+| [Stats](addons/ouranos_foundry/Core/README.md#stats) (Core) | `StatBlock` with base values, ordered add/percent/multiply/override modifiers by source, and clamping |
+| [EventBus](addons/ouranos_foundry/Core/README.md#event-bus) (Core) | Typed, global publish/subscribe with node-owned subscriptions and a GDScript signal bridge |
 
 ## Using Foundry in your game
 
@@ -61,7 +63,7 @@ Releases are automatic. Every push to `main` runs CI. If anything under `addons/
 ```
 addons/ouranos_foundry/ # The addon: everything consumers get
   Features/<Name>/      # Self-contained vertical slice: Nodes/, Resources/, Types/, Utils/, README.md
-  Core/                 # Shared across features: Attributes/, Types/, Utils/
+  Core/                 # Shared across features: Attributes/, Resources/, Types/, Utils/
   Assets/               # Editor icons
 Demos/<Name>/           # Runnable demo scenes (not library code, not shipped to consumers)
 Templates/Feature/      # Starting point for new features (not shipped)

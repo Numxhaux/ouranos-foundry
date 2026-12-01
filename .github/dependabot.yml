@@ -12,3 +12,5 @@ updates:
     ignore:
       # The SDK version must match the Godot editor version, so bump it by hand.
       - dependency-name: "Godot.NET.Sdk"
+      # gdUnit4 releases require a minimum GodotSharp version, so bump them with Godot.
+      - dependency-name: "gdUnit4.*"

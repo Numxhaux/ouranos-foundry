@@ -48,10 +48,8 @@ public partial class StatusEffectsDemo : Control
 
         foreach (var definition in Effects)
         {
-            AddButton(
-                EffectButtons,
-                $"Apply {definition.DisplayName}",
-                () => StatusEffects.ApplyEffect(definition, this)
+            AddButton(EffectButtons, $"Apply {definition.DisplayName}", () =>
+                StatusEffects.ApplyEffect(definition, this)
             );
         }
 
