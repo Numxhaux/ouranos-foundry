@@ -15,6 +15,7 @@ Shared Godot C# library for building games. Features are self-contained vertical
 | Feature | Summary |
 |---------|---------|
 | [Audio](addons/ouranos_foundry/Features/Audio/README.md) | Pooled sound effects with polyphony limits, crossfading music and playlists, saved bus volumes |
+| [DebugTools](addons/ouranos_foundry/Features/DebugTools/README.md) | In-game console with typed commands, history and completion, shared toggles and a watch overlay |
 | [Health](addons/ouranos_foundry/Features/Health/README.md) | Health component with HUD bar, hearts, floating and grouped UI monitors |
 | [LootTables](addons/ouranos_foundry/Features/LootTables/README.md) | Weighted, deterministic, nestable loot tables as Godot resources |
 | [Persistence](addons/ouranos_foundry/Features/Persistence/README.md) | Save slots for any `ISaveable`: atomic, versioned JSON files with migrations |
@@ -24,6 +25,7 @@ Shared Godot C# library for building games. Features are self-contained vertical
 | [StateMachine](addons/ouranos_foundry/Core/README.md#state-machine) (Core) | `StateMachine`/`State` nodes, debug labels and a pure C# `StateMachine<TState>` |
 | [Stats](addons/ouranos_foundry/Core/README.md#stats) (Core) | `StatBlock` with base values, ordered add/percent/multiply/override modifiers by source, and clamping |
 | [EventBus](addons/ouranos_foundry/Core/README.md#event-bus) (Core) | Typed, global publish/subscribe with node-owned subscriptions and a GDScript signal bridge |
+| [DebugCommands](addons/ouranos_foundry/Core/README.md#debug-commands) (Core) | Global registries of debug commands, toggles and watches that any code can add to |
 
 ## Using Foundry in your game
 

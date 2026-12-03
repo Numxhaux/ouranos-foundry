@@ -42,6 +42,15 @@ public partial class DemoLauncher : Control
             );
             ButtonList.AddChild(button);
         }
+
+        ButtonList.AddChild(
+            new Label
+            {
+                Text = "Press ` in any demo for the debug console.",
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Modulate = new Color(1, 1, 1, 0.6f),
+            }
+        );
     }
 
     private void ChangeScene(string scenePath)

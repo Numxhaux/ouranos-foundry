@@ -101,6 +101,7 @@ Tests/                    GdUnit4 test project (own project.godot)
   - The one sanctioned exception: a `DebugDrawer` subclass may ask its parent canvas to redraw through the protected `RequestRedraw()` helper.
   - Reading `GetParent().Name` for display is fine.
 - **Game-wide events** that unrelated systems react to (achievements, audio) go through `EventBus` (`Core/README.md#event-bus`), not node lookups. Features expose signals and don't publish to the bus themselves.
+- **Debug hooks** (toggles, commands, watched values) register with `DebugCommands`/`DebugWatches` in Core (`Core/README.md#debug-commands`), owned by the node, so they need no reference to the DebugTools console.
 - **Editor tools.** Don't add `[Tool]` unless the runtime logic is guarded with `Engine.IsEditorHint()`.
 
 ### Scene, resource & UID files
@@ -203,6 +204,7 @@ Write every issue and PR from the templates in [`docs/templates/`](docs/template
 - **Procedural generation:** `Features/ProceduralGeneration/README.md`. Covers the two pass types, `[RequiresPasses]`, and threading.
 - **Health:** `Features/Health/README.md`. Covers the component, UI monitors, `MaxHealthProvider` and serialization.
 - **Status effects:** `Features/StatusEffects/README.md`. Covers stacking policies, tick timing, `UpdateMode` and the definition hooks.
+- **Debug tools:** `Features/DebugTools/README.md`. Covers the console, overlay, release-build behaviour and GDScript registration.
 - **Persistence:** `Features/Persistence/README.md`. Covers `ISaveable` (in Core, so any feature can implement it), `SaveManager` slots, the file format and migrations.
 - **Scene flow:** `Features/SceneFlow/README.md`. Covers scene changes and loading, transitions, splash screens and the `GameLoop` boot rules.
 

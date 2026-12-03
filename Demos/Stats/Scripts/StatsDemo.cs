@@ -71,6 +71,30 @@ public partial class StatsDemo : Control
         Health.HealthChanged += OnHealthChanged;
         OnHealthChanged(Health.CurrentHealth, Health.MaxHealth);
         BuildPanel();
+
+        // Open the console with ` (backtick).
+        DebugCommands.Register(
+            this,
+            "stat",
+            "Show a stat, or set its base value.",
+            (string id, float? value = null) =>
+            {
+                if (!Stats.HasStat(id))
+                {
+                    return $"No stat '{id}'.";
+                }
+
+                if (value is { } newBase)
+                {
+                    Stats.SetBaseValue(id, newBase);
+                    UpdateRow(id);
+                }
+
+                return $"{id}: base {Stats.GetBaseValue(id)}, final {Stats.GetValue(id)}";
+            }
+        );
+        DebugCommands.Register(this, "levelup", "Level up.", LevelUp);
+        DebugWatches.Watch(this, "Strength", () => Stats.GetValue("strength"));
     }
 
     public override void _ExitTree()

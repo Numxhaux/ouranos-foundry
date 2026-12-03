@@ -1,4 +1,6 @@
+using System.Linq;
 using Godot;
+using Ouranos.Foundry.Core.Types;
 using Ouranos.Foundry.Features.Health.Nodes;
 using Ouranos.Foundry.Features.StatusEffects.Nodes;
 using Ouranos.Foundry.Features.StatusEffects.Resources;
@@ -55,6 +57,30 @@ public partial class StatusEffectsDemo : Control
 
         AddButton(ActionButtons, "Attack", Attack);
         AddButton(ActionButtons, "Cleanse", StatusEffects.ClearEffects);
+
+        // Open the console with ` (backtick).
+        DebugCommands.Register(
+            this,
+            "apply",
+            "Apply an effect by id: " + string.Join(", ", Effects.Select(e => e.Id.ToString())),
+            (string id, int times = 1) =>
+            {
+                var definition = Effects.FirstOrDefault(e => e.Id == id);
+                if (definition is null)
+                {
+                    return $"No effect '{id}'.";
+                }
+
+                for (var i = 0; i < times; i++)
+                {
+                    StatusEffects.ApplyEffect(definition, this);
+                }
+
+                return null;
+            }
+        );
+        DebugCommands.Register(this, "cleanse", "Remove every effect.", StatusEffects.ClearEffects);
+        DebugWatches.Watch(this, "Dummy HP", () => Health.CurrentHealth);
 
         StatusEffects.EffectApplied += OnEffectApplied;
         StatusEffects.EffectRefreshed += OnEffectRefreshed;

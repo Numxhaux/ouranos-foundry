@@ -1,4 +1,5 @@
 using Godot;
+using Ouranos.Foundry.Core.Types;
 
 namespace Ouranos.Foundry.Demos.ProceduralGeneration;
 
@@ -13,6 +14,24 @@ public partial class DemoPlayer : Node2D
 
     [Export]
     public Color MarkerColor { get; private set; } = Colors.White;
+
+    public override void _Ready()
+    {
+        // Open the console with ` (backtick). procgen_* toggle the overlay's layers.
+        DebugCommands.Register(
+            this,
+            "teleport",
+            "Move the player, e.g. teleport 400,-200.",
+            (Vector2 position) => Position = position
+        );
+        DebugCommands.Register(
+            this,
+            "speed",
+            "Show or set the player's speed.",
+            (float? speed = null) => Speed = speed ?? Speed
+        );
+        DebugWatches.Watch(this, "Player", () => Position.Round());
+    }
 
     public override void _Process(double delta)
     {
