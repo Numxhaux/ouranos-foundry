@@ -203,6 +203,7 @@ Write every issue and PR from the templates in [`docs/templates/`](docs/template
 - **Health:** `Features/Health/README.md`. Covers the component, UI monitors, `MaxHealthProvider` and serialization.
 - **Status effects:** `Features/StatusEffects/README.md`. Covers stacking policies, tick timing, `UpdateMode` and the definition hooks.
 - **Persistence:** `Features/Persistence/README.md`. Covers `ISaveable` (in Core, so any feature can implement it), `SaveManager` slots, the file format and migrations.
+- **Scene flow:** `Features/SceneFlow/README.md`. Covers scene changes and loading, transitions, splash screens and the `GameLoop` boot rules.
 
 ## Build & Dependencies
 

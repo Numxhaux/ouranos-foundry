@@ -1,4 +1,5 @@
 using Godot;
+using Ouranos.Foundry.Features.SceneFlow.Nodes;
 
 namespace Ouranos.Foundry.Demos.Launcher;
 
@@ -14,6 +15,7 @@ public partial class DemoLauncher : Control
             "Procedural Generation",
             "res://Demos/ProceduralGeneration/Scenes/ProceduralGeneration.tscn"
         ),
+        ("Scene Flow", "res://Demos/SceneFlow/Scenes/SceneFlowDemo.tscn"),
         ("Stats", "res://Demos/Stats/Scenes/StatsDemo.tscn"),
         ("State Machine", "res://Demos/StateMachine/Scenes/StateMachineDemo.tscn"),
         ("Status Effects", "res://Demos/StatusEffects/Scenes/StatusEffectsDemo.tscn"),
@@ -35,9 +37,22 @@ public partial class DemoLauncher : Control
             var button = new Button { Text = name };
             button.Connect(
                 BaseButton.SignalName.Pressed,
-                Callable.From(() => GetTree().ChangeSceneToFile(scenePath))
+                Callable.From(() => ChangeScene(scenePath))
             );
             ButtonList.AddChild(button);
+        }
+    }
+
+    private void ChangeScene(string scenePath)
+    {
+        // The project's SceneManager autoload fades between scenes.
+        if (SceneManager.Find(GetTree()) is { } scenes)
+        {
+            scenes.ChangeScene(scenePath);
+        }
+        else
+        {
+            GetTree().ChangeSceneToFile(scenePath);
         }
     }
 }
