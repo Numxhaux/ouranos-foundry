@@ -1,4 +1,5 @@
 using Godot;
+using Ouranos.Foundry.Core.Types;
 using Ouranos.Foundry.Features.Health.Nodes;
 
 namespace Ouranos.Foundry.Demos.Health;
@@ -72,6 +73,39 @@ public partial class HealthDemo : Control
         WireUIToHealthComponents();
         SubscribeToHealthSignals();
         UpdatePlayerInfo();
+        RegisterDebugCommands();
+    }
+
+    // Open the console with ` (backtick). Owned by this node, so they go when the demo does.
+    private void RegisterDebugCommands()
+    {
+        if (_playerHealth is not { } player)
+        {
+            return;
+        }
+
+        DebugCommands.Register(this, "damage", "Damage the player.", (float amount = 10f) =>
+        {
+            var dealt = player.Damage(amount);
+            UpdatePlayerInfo();
+            return $"Dealt {dealt} damage.";
+        });
+        DebugCommands.Register(this, "heal", "Heal the player.", (float amount = 15f) =>
+        {
+            var healed = player.Heal(amount);
+            UpdatePlayerInfo();
+            return $"Healed {healed}.";
+        });
+        DebugCommands.RegisterToggle(
+            this,
+            "god",
+            "Make the player invulnerable.",
+            player.SetInvulnerable,
+            player.IsInvulnerable
+        );
+        DebugWatches.Watch(this, "Player HP", () =>
+            $"{player.CurrentHealth:0}/{player.MaxHealth:0}"
+        );
     }
 
     private void WirePlayerButtons()
@@ -310,10 +344,9 @@ public partial class HealthDemo : Control
             return;
         }
 
-        var data = _playerHealth.Serialize();
-        var current = (float)data["current_health"];
-        var max = (float)data["max_health"];
-        var dead = data["is_dead"].As<bool>();
+        var current = _playerHealth.CurrentHealth;
+        var max = _playerHealth.MaxHealth;
+        var dead = _playerHealth.IsDead;
         var fraction = _playerHealth.HealthFraction * 100f;
         _playerInfoLabel.Text =
             $"HP: {current:F0} / {max:F0} ({fraction:F1}%)  {(dead ? "[DEAD]" : "")}";

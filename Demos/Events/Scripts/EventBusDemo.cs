@@ -39,6 +39,18 @@ public partial class EventBusDemo : Control
         AddButton("Ring the bell (via bridge)", () => Bridge?.Publish("bell_rung"));
         AddButton("Remove achievements", RemoveAchievements);
         UpdateSubscriberLabel();
+
+        // Open the console with ` (backtick).
+        DebugCommands.Register(
+            this,
+            "defeat",
+            "Publish an EnemyDefeated event.",
+            (string enemy = "slime", int experience = 5) =>
+                EventBus.Publish(new EnemyDefeated(enemy, experience))
+        );
+        DebugWatches.Watch(this, "EnemyDefeated subscribers", () =>
+            EventBus.SubscriberCount<EnemyDefeated>()
+        );
     }
 
     private void RemoveAchievements()
