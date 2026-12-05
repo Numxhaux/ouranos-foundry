@@ -2,8 +2,10 @@ using GdUnit4;
 using Ouranos.Foundry.Core.Types;
 using Ouranos.Foundry.Core.Utils;
 using Ouranos.Foundry.Features.ProceduralGeneration.Nodes;
+using Ouranos.Foundry.Features.ProceduralGeneration.Nodes.Blueprints;
 using Ouranos.Foundry.Features.ProceduralGeneration.Resources;
 using Ouranos.Foundry.Features.ProceduralGeneration.Types;
+using Ouranos.Foundry.Features.ProceduralGeneration.Utils;
 using Shouldly;
 
 namespace Ouranos.Foundry.Tests.Features.ProceduralGeneration.Nodes;
@@ -52,6 +54,64 @@ public class BlueprintPipelineTests
         first.Draws.ShouldBe(expectedDraws);
         sameType.Draws.ShouldBe(first.Draws);
         otherType.Draws.ShouldNotBe(first.Draws);
+
+        pipeline.Free();
+    }
+
+    [TestCase]
+    public void RunPasses_WithoutRoadBlueprintPass_IndexesTheCitiesByChunk()
+    {
+        // Arrange
+        var config = new ProceduralGenerationConfig
+        {
+            BiomeDefinitions = [BiomeDefinition.Default],
+            CitySizeDefinitions = [CitySizeDefinition.Default],
+            PoiTypeDefinitions = [PoiTypeDefinition.Default],
+        };
+        var definitions = new GenerationDefinitions(config);
+        var world = new WorldState { Seed = Seed };
+        var pipeline = new BlueprintPipeline();
+        pipeline.AddPass<RegionBlueprintPass>();
+        pipeline.AddPass<CityBlueprintPass>();
+
+        // Act
+        var result = pipeline.RunPasses(config, definitions, world, LogLevel.None);
+
+        // Assert
+        result.ShouldBeNull();
+        world.Cities.ShouldNotBeEmpty();
+        world.CityById.Count.ShouldBe(world.Cities.Count);
+        foreach (var city in world.Cities)
+        {
+            var chunk = ChunkMath.WorldToChunk(city.Position, world.ChunkSizeTiles);
+            world.GetCitiesInChunk(chunk).ShouldContain(city.Id);
+        }
+
+        pipeline.Free();
+    }
+
+    [TestCase]
+    public void RunPasses_WhenACustomPassAddsACity_LaterPassesAndChunksSeeIt()
+    {
+        // Arrange
+        var config = new ProceduralGenerationConfig();
+        var definitions = new GenerationDefinitions(config);
+        var world = new WorldState { Seed = Seed };
+        var adding = new CityAddingBlueprintPass();
+        var lookup = new CityLookupBlueprintPass();
+        var pipeline = new BlueprintPipeline();
+        pipeline.AddPass(adding);
+        pipeline.AddPass(lookup);
+
+        // Act
+        var result = pipeline.RunPasses(config, definitions, world, LogLevel.None);
+
+        // Assert
+        result.ShouldBeNull();
+        lookup.CitiesById.ShouldBe(1);
+        lookup.ChunksWithCities.ShouldBeGreaterThan(0);
+        var chunk = ChunkMath.WorldToChunk(CityAddingBlueprintPass.Position, world.ChunkSizeTiles);
+        world.GetCitiesInChunk(chunk).ShouldContain(adding.CityId);
 
         pipeline.Free();
     }
