@@ -7,6 +7,7 @@ public partial class DemoLauncher : Control
 {
     private static readonly (string Name, string ScenePath)[] Demos =
     [
+        ("Abilities", "res://Demos/Abilities/Scenes/AbilitiesDemo.tscn"),
         ("Audio", "res://Demos/Audio/Scenes/AudioDemo.tscn"),
         ("Event Bus", "res://Demos/Events/Scenes/EventBusDemo.tscn"),
         ("Health", "res://Demos/Health/Scenes/HealthDemo.tscn"),
