@@ -14,7 +14,9 @@ Shared Godot C# library for building games. Features are self-contained vertical
 
 | Feature | Summary |
 |---------|---------|
+| [Abilities](addons/ouranos_foundry/Features/Abilities/README.md) | Abilities with costs, charges and cooldowns, an ability bar and a standalone cooldown node |
 | [Audio](addons/ouranos_foundry/Features/Audio/README.md) | Pooled sound effects with polyphony limits, crossfading music and playlists, saved bus volumes |
+| [CharacterControllers](addons/ouranos_foundry/Features/CharacterControllers/README.md) | 2D character controller with swappable movement profiles (vector, kinetic, grid, rail, platformer) and an input abstraction |
 | [Combat](addons/ouranos_foundry/Features/Combat/README.md) | Hitboxes and hurtboxes for 2D and 3D with teams, a hit payload and invulnerability windows |
 | [DebugTools](addons/ouranos_foundry/Features/DebugTools/README.md) | In-game console with typed commands, history and completion, shared toggles and a watch overlay |
 | [Health](addons/ouranos_foundry/Features/Health/README.md) | Health component with HUD bar, hearts, floating and grouped UI monitors |
@@ -60,7 +62,7 @@ The `addon` branch contains only the addon folder, so no demos, tests or project
 
 A release version is `<Godot version>.<N>`: `4.6.3.0` is the first Foundry release built and tested against Godot 4.6.3, and `4.6.3.1` the next. Pick the newest release whose first three parts match your editor. The version number can't express Foundry's own breaking changes, so their PRs use a Conventional Commit `!` title (`feat!: …`), which appears in the release notes.
 
-Releases are automatic. Every push to `main` runs CI. If anything under `addons/ouranos_foundry/` changed since the last release, or the Godot version changed, the release workflow then publishes the next version (`Automation/next-version.sh` bumps `N`, or starts at `.0` for a new Godot version). A release consists of a `v<version>` tag, the `addon` branch with an `addon-v<version>` tag, and a GitHub release with generated notes and the zip. Every PR already builds both and installs them into a generated Godot game (`Automation/consumer-smoke.sh`), so a release can't ship an addon that doesn't build.
+Releases are automatic. The release workflow runs once a day on `main` (or on demand with `gh workflow run release.yml`). If anything under `addons/ouranos_foundry/` changed since the last release, or the Godot version changed, it runs CI and then publishes the next version (`Automation/next-version.sh` bumps `N`, or starts at `.0` for a new Godot version). A release consists of a `v<version>` tag, the `addon` branch with an `addon-v<version>` tag, and a GitHub release with generated notes and the zip. Every PR already builds both and installs them into a generated Godot game (`Automation/consumer-smoke.sh`), so a release can't ship an addon that doesn't build.
 
 ## Project Layout
 
