@@ -1,6 +1,7 @@
 using System.Linq;
 using GdUnit4;
 using Godot;
+using Ouranos.Foundry.Core.Types;
 using Ouranos.Foundry.Features.StatusEffects.Nodes;
 using Ouranos.Foundry.Features.StatusEffects.Resources;
 using Ouranos.Foundry.Features.StatusEffects.Types;
@@ -17,7 +18,7 @@ public class StatusEffectBarTests
         var root = new Node();
         var component = new StatusEffectComponent().With(
             StatusEffectComponent.PropertyName.UpdateMode,
-            (int)StatusEffectUpdateMode.Manual
+            (int)UpdateMode.Manual
         );
         var bar = new StatusEffectBar().With(StatusEffectBar.PropertyName.Target, component);
         root.AddChild(component);

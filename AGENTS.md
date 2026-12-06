@@ -46,7 +46,7 @@ addons/ouranos_foundry/   Shipped addon (keep this path: icons are referenced by
     Types/        Plain C# types: records, enums, structs (no Godot base class)
     Utils/        Static helpers and plain helper classes
     README.md     Pieces, usage, extension points
-  Core/           Shared, feature-agnostic code (e.g. SeededRng, WeightedRandom, FoundryRandom, StateMachine, LogLevel, Bresenham, StableId)
+  Core/           Shared, feature-agnostic code (e.g. SeededRng, WeightedRandom, FoundryRandom, StateMachine, LogLevel, UpdateMode, Bresenham, StableId)
     Attributes/
     Nodes/        Shared nodes (StateMachine, State)
     Resources/    Shared resources (FoundryRandom)
@@ -199,6 +199,7 @@ Write every issue and PR from the templates in [`docs/templates/`](docs/template
 - Never use `System.Random`, `GD.Randi()`/`GD.Randf()` or `RandomNumberGenerator` in features. Demos may seed from the clock; a feature may only behind an opt-out export (`LootTableRoller.AutoSeed`).
 
 ### Per-feature
+- **Abilities:** `Features/Abilities/README.md`. Covers the activation checks, cost wiring, charge and recharge rules, `UpdateMode` and the standalone `Cooldown`.
 - **Audio:** `Features/Audio/README.md`. Covers voice stealing, crossfades, playlists and saving volumes.
 - **Character controllers:** `Features/CharacterControllers/README.md`. Covers the controller's intent model, the input handler, the five movement profiles and writing a custom one.
 - **Loot tables:** `Features/LootTables/README.md`. Covers the entry hierarchy, `IsEligible`/`Resolve` overrides, and the depth and cycle limits.
