@@ -1,5 +1,7 @@
+using System.Linq;
 using GdUnit4;
 using Godot;
+using Ouranos.Foundry.Core.Types;
 using Ouranos.Foundry.Features.StatusEffects.Nodes;
 using Ouranos.Foundry.Features.StatusEffects.Resources;
 using Ouranos.Foundry.Features.StatusEffects.Types;
@@ -16,7 +18,7 @@ public class StatusEffectBarTests
         var root = new Node();
         var component = new StatusEffectComponent().With(
             StatusEffectComponent.PropertyName.UpdateMode,
-            (int)StatusEffectUpdateMode.Manual
+            (int)UpdateMode.Manual
         );
         var bar = new StatusEffectBar().With(StatusEffectBar.PropertyName.Target, component);
         root.AddChild(component);
@@ -210,5 +212,27 @@ public class StatusEffectBarTests
         infiniteStacked.ShouldBe("x2");
 
         component.Free();
+    }
+
+    [TestCase]
+    public void EnterTree_AfterLeavingTheTree_ShowsTheEffectsAndKeepsUpdating()
+    {
+        // Arrange
+        var (root, component, bar) = CreateBar();
+        ((SceneTree)Engine.GetMainLoop()).Root.AddChild(root);
+        component.ApplyEffect(MakeEffect(id: "rage"));
+
+        // Act
+        root.RemoveChild(bar);
+        var shownWhileAway = bar.GetChildren().Count(child => !child.IsQueuedForDeletion());
+        component.ApplyEffect(MakeEffect(id: "poison"));
+        root.AddChild(bar);
+        component.ApplyEffect(MakeEffect(id: "haste"));
+
+        // Assert
+        shownWhileAway.ShouldBe(0);
+        bar.GetChildren().Count(child => !child.IsQueuedForDeletion()).ShouldBe(3);
+
+        root.Free();
     }
 }

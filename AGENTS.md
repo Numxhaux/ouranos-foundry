@@ -46,7 +46,7 @@ addons/ouranos_foundry/   Shipped addon (keep this path: icons are referenced by
     Types/        Plain C# types: records, enums, structs (no Godot base class)
     Utils/        Static helpers and plain helper classes
     README.md     Pieces, usage, extension points
-  Core/           Shared, feature-agnostic code (e.g. SeededRng, WeightedRandom, FoundryRandom, StateMachine, LogLevel, Bresenham, StableId)
+  Core/           Shared, feature-agnostic code (e.g. SeededRng, WeightedRandom, FoundryRandom, StateMachine, LogLevel, UpdateMode, Bresenham, StableId)
     Attributes/
     Nodes/        Shared nodes (StateMachine, State)
     Resources/    Shared resources (FoundryRandom)
@@ -101,6 +101,7 @@ Tests/                    GdUnit4 test project (own project.godot)
   - The one sanctioned exception: a `DebugDrawer` subclass may ask its parent canvas to redraw through the protected `RequestRedraw()` helper.
   - Reading `GetParent().Name` for display is fine.
 - **Game-wide events** that unrelated systems react to (achievements, audio) go through `EventBus` (`Core/README.md#event-bus`), not node lookups. Features expose signals and don't publish to the bus themselves.
+- **Debug hooks** (toggles, commands, watched values) register with `DebugCommands`/`DebugWatches` in Core (`Core/README.md#debug-commands`), owned by the node, so they need no reference to the DebugTools console.
 - **Editor tools.** Don't add `[Tool]` unless the runtime logic is guarded with `Engine.IsEditorHint()`.
 
 ### Scene, resource & UID files
@@ -165,7 +166,7 @@ There is one test project: `Tests/OuranosFoundry.Tests.csproj`, using GdUnit4Net
 | `pre-commit` | CSharpier check → `dotnet format style --verify-no-changes` → `dotnet format analyzers --verify-no-changes`. Fix failures with `./Automation/format.sh`. |
 | `pre-push` | `dotnet build OuranosFoundry.sln` → Git LFS pre-push (only when `.gitattributes` tracks LFS files) |
 | CI (`.github/workflows/ci.yml`, on PRs and as part of Release) | lint → build → test (GdUnit4 under headless Godot 4.6.3) and package (`package.yml`: subtree split + zip, each installed into a generated game by `Automation/consumer-smoke.sh`) |
-| Release (`.github/workflows/release.yml`, on every push to `main`) | CI → if the addon or Godot version changed: `Automation/next-version.sh` → tag `v…`, push the `addon` branch (`git subtree split`) and `addon-v…` tag → GitHub release with generated notes and the addon zip |
+| Release (`.github/workflows/release.yml`, daily at 03:17 UTC on `main`, or run by hand) | if the addon or Godot version changed since the last release: CI → `Automation/next-version.sh` → tag `v…`, push the `addon` branch (`git subtree split`) and `addon-v…` tag → GitHub release with generated notes and the addon zip |
 
 To check the packaged addon locally: `GODOT_BIN=… Automation/consumer-smoke.sh zip <zip>`, or `… submodule <repo> [branch]` (needs `git subtree` to create the branch).
 
@@ -179,10 +180,10 @@ Write every issue and PR from the templates in [`docs/templates/`](docs/template
 
 ### Versioning & releases
 
-- **Versions are `<Godot version>.<N>`** (e.g. `4.6.3.0`), and nobody sets them by hand. Merging to `main` releases automatically: `Automation/next-version.sh` takes the Godot version from `Godot.NET.Sdk/x.y.z` in `OuranosFoundry.csproj` and bumps `N` past the highest `v<godot>.*` tag, starting at 0 for a new Godot version.
+- **Versions are `<Godot version>.<N>`** (e.g. `4.6.3.0`), and nobody sets them by hand. Merges to `main` are released automatically by a daily scheduled run (trigger it early with `gh workflow run release.yml`): `Automation/next-version.sh` takes the Godot version from `Godot.NET.Sdk/x.y.z` in `OuranosFoundry.csproj` and bumps `N` past the highest `v<godot>.*` tag, starting at 0 for a new Godot version.
 - **Upgrading Godot** means changing every pin together: both `.csproj` files and `setup-godot` in `ci.yml` and `package.yml`. `next-version.sh` fails the release if they disagree.
 - **Release notes are generated from PR titles,** so give PRs Conventional Commit titles. Mark breaking API changes with `!` (`feat!: …`), because the version number can't express them.
-- **Pushes that don't touch `addons/ouranos_foundry/`** (docs, demos, CI) don't publish a release, unless the Godot version changed.
+- **Days with no change under `addons/ouranos_foundry/`** (only docs, demos, CI) don't publish a release or run CI, unless the Godot version changed. Several merges in one day ship as one release.
 - **Never create release tags or commit to the `addon` branch by hand.** The release workflow owns them.
 
 **Git LFS:** binary assets (png, jpg, ogg, wav, glb, fbx, ttf, …) are tracked through `.gitattributes`. Make sure `git lfs install` has been run.
@@ -198,11 +199,14 @@ Write every issue and PR from the templates in [`docs/templates/`](docs/template
 - Never use `System.Random`, `GD.Randi()`/`GD.Randf()` or `RandomNumberGenerator` in features. Demos may seed from the clock; a feature may only behind an opt-out export (`LootTableRoller.AutoSeed`).
 
 ### Per-feature
+- **Abilities:** `Features/Abilities/README.md`. Covers the activation checks, cost wiring, charge and recharge rules, `UpdateMode` and the standalone `Cooldown`.
 - **Audio:** `Features/Audio/README.md`. Covers voice stealing, crossfades, playlists and saving volumes.
+- **Character controllers:** `Features/CharacterControllers/README.md`. Covers the controller's intent model, the input handler, the five movement profiles and writing a custom one.
 - **Loot tables:** `Features/LootTables/README.md`. Covers the entry hierarchy, `IsEligible`/`Resolve` overrides, and the depth and cycle limits.
 - **Procedural generation:** `Features/ProceduralGeneration/README.md`. Covers the two pass types, `[RequiresPasses]`, and threading.
 - **Health:** `Features/Health/README.md`. Covers the component, UI monitors, `MaxHealthProvider` and serialization.
 - **Status effects:** `Features/StatusEffects/README.md`. Covers stacking policies, tick timing, `UpdateMode` and the definition hooks.
+- **Debug tools:** `Features/DebugTools/README.md`. Covers the console, overlay, release-build behaviour and GDScript registration.
 - **Persistence:** `Features/Persistence/README.md`. Covers `ISaveable` (in Core, so any feature can implement it), `SaveManager` slots, the file format and migrations.
 - **Scene flow:** `Features/SceneFlow/README.md`. Covers scene changes and loading, transitions, splash screens and the `GameLoop` boot rules.
 

@@ -22,6 +22,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 Scenes="*res://addons/ouranos_foundry/Features/SceneFlow/Nodes/SceneManager.cs"
+Console="*res://addons/ouranos_foundry/Features/DebugTools/Nodes/DebugConsole.cs"
 
 [dotnet]
 

@@ -1,5 +1,6 @@
 using System.Text;
 using Godot;
+using Ouranos.Foundry.Core.Types;
 using Ouranos.Foundry.Features.LootTables.Nodes;
 using Ouranos.Foundry.Features.LootTables.Resources;
 
@@ -36,6 +37,13 @@ public partial class LootTableDemo : Control
 
     private int _emptyDropCount;
 
+    private enum Table
+    {
+        Common,
+        Boss,
+        Gacha,
+    }
+
     public override void _Ready()
     {
         _roller?.TableRolled += OnTableRolled;
@@ -60,6 +68,24 @@ public partial class LootTableDemo : Control
         {
             DisplayProbabilities(CommonChestTable);
         }
+
+        // Open the console with ` (backtick). Tab completes the table names.
+        DebugCommands.Register(this, "roll", "Roll a loot table.", (Table table) =>
+        {
+            var data = table switch
+            {
+                Table.Boss => BossDropTable,
+                Table.Gacha => GachaTable,
+                _ => CommonChestTable,
+            };
+            if (data is null)
+            {
+                return "That table isn't assigned.";
+            }
+
+            RollTable(data);
+            return $"Rolled {data.DisplayName}.";
+        });
     }
 
     private void RollTable(LootTableData table)

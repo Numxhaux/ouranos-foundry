@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using Ouranos.Foundry.Core.Types;
 using Ouranos.Foundry.Features.Persistence.Nodes;
 using Ouranos.Foundry.Features.ProceduralGeneration.Nodes;
 
@@ -62,6 +63,13 @@ public partial class PersistenceDemo : Node2D
         Connect(NewWorldButton, NewWorld);
         Connect(DeleteButton, DeleteSave);
         Connect(QuitButton, () => GetTree().Quit());
+
+        // Open the console with ` (backtick).
+        DebugCommands.Register(this, "save", "Save the game.", SaveGame);
+        DebugCommands.Register(this, "load", "Load the save.", LoadGame);
+        DebugCommands.Register(this, "new_world", "Generate a world from a new seed.", NewWorld);
+        var generator = Generator;
+        DebugWatches.Watch(this, "Seed", () => generator.WorldState.Seed);
 
         if (SaveManager.HasSave(Slot))
         {

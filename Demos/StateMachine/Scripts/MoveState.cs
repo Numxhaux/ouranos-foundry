@@ -1,4 +1,5 @@
 using Godot;
+using Ouranos.Foundry.Core.Types;
 
 namespace Ouranos.Foundry.Demos.StateMachine;
 
@@ -8,6 +9,17 @@ public partial class MoveState : DemoPlayerState
     public float Speed { get; private set; } = 220f;
 
     public Vector2 LastDirection { get; private set; } = Vector2.Right;
+
+    public override void _Ready()
+    {
+        // Open the console with ` (backtick). state_labels toggles the state label.
+        DebugCommands.Register(
+            this,
+            "speed",
+            "Show or set the move speed.",
+            (float? speed = null) => Speed = speed ?? Speed
+        );
+    }
 
     public override void PhysicsProcess(double delta)
     {

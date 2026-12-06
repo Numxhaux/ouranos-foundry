@@ -14,7 +14,10 @@ Shared Godot C# library for building games. Features are self-contained vertical
 
 | Feature | Summary |
 |---------|---------|
+| [Abilities](addons/ouranos_foundry/Features/Abilities/README.md) | Abilities with costs, charges and cooldowns, an ability bar and a standalone cooldown node |
 | [Audio](addons/ouranos_foundry/Features/Audio/README.md) | Pooled sound effects with polyphony limits, crossfading music and playlists, saved bus volumes |
+| [CharacterControllers](addons/ouranos_foundry/Features/CharacterControllers/README.md) | 2D character controller with swappable movement profiles (vector, kinetic, grid, rail, platformer) and an input abstraction |
+| [DebugTools](addons/ouranos_foundry/Features/DebugTools/README.md) | In-game console with typed commands, history and completion, shared toggles and a watch overlay |
 | [Dialogue](addons/ouranos_foundry/Features/Dialogue/README.md) | Branching dialogue in a Yarn-style script, with a runner, variables and conditions, and a typewriter dialogue box |
 | [Health](addons/ouranos_foundry/Features/Health/README.md) | Health component with HUD bar, hearts, floating and grouped UI monitors |
 | [LootTables](addons/ouranos_foundry/Features/LootTables/README.md) | Weighted, deterministic, nestable loot tables as Godot resources |
@@ -25,6 +28,7 @@ Shared Godot C# library for building games. Features are self-contained vertical
 | [StateMachine](addons/ouranos_foundry/Core/README.md#state-machine) (Core) | `StateMachine`/`State` nodes, debug labels and a pure C# `StateMachine<TState>` |
 | [Stats](addons/ouranos_foundry/Core/README.md#stats) (Core) | `StatBlock` with base values, ordered add/percent/multiply/override modifiers by source, and clamping |
 | [EventBus](addons/ouranos_foundry/Core/README.md#event-bus) (Core) | Typed, global publish/subscribe with node-owned subscriptions and a GDScript signal bridge |
+| [DebugCommands](addons/ouranos_foundry/Core/README.md#debug-commands) (Core) | Global registries of debug commands, toggles and watches that any code can add to |
 
 ## Using Foundry in your game
 
@@ -58,7 +62,7 @@ The `addon` branch contains only the addon folder, so no demos, tests or project
 
 A release version is `<Godot version>.<N>`: `4.6.3.0` is the first Foundry release built and tested against Godot 4.6.3, and `4.6.3.1` the next. Pick the newest release whose first three parts match your editor. The version number can't express Foundry's own breaking changes, so their PRs use a Conventional Commit `!` title (`feat!: …`), which appears in the release notes.
 
-Releases are automatic. Every push to `main` runs CI. If anything under `addons/ouranos_foundry/` changed since the last release, or the Godot version changed, the release workflow then publishes the next version (`Automation/next-version.sh` bumps `N`, or starts at `.0` for a new Godot version). A release consists of a `v<version>` tag, the `addon` branch with an `addon-v<version>` tag, and a GitHub release with generated notes and the zip. Every PR already builds both and installs them into a generated Godot game (`Automation/consumer-smoke.sh`), so a release can't ship an addon that doesn't build.
+Releases are automatic. The release workflow runs once a day on `main` (or on demand with `gh workflow run release.yml`). If anything under `addons/ouranos_foundry/` changed since the last release, or the Godot version changed, it runs CI and then publishes the next version (`Automation/next-version.sh` bumps `N`, or starts at `.0` for a new Godot version). A release consists of a `v<version>` tag, the `addon` branch with an `addon-v<version>` tag, and a GitHub release with generated notes and the zip. Every PR already builds both and installs them into a generated Godot game (`Automation/consumer-smoke.sh`), so a release can't ship an addon that doesn't build.
 
 ## Project Layout
 

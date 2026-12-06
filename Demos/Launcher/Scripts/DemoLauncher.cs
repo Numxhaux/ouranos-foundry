@@ -7,7 +7,12 @@ public partial class DemoLauncher : Control
 {
     private static readonly (string Name, string ScenePath)[] Demos =
     [
+        ("Abilities", "res://Demos/Abilities/Scenes/AbilitiesDemo.tscn"),
         ("Audio", "res://Demos/Audio/Scenes/AudioDemo.tscn"),
+        (
+            "Character Controllers",
+            "res://Demos/CharacterControllers/Scenes/CharacterControllersDemo.tscn"
+        ),
         ("Dialogue", "res://Demos/Dialogue/Scenes/DialogueDemo.tscn"),
         ("Event Bus", "res://Demos/Events/Scenes/EventBusDemo.tscn"),
         ("Health", "res://Demos/Health/Scenes/HealthDemo.tscn"),
@@ -43,6 +48,15 @@ public partial class DemoLauncher : Control
             );
             ButtonList.AddChild(button);
         }
+
+        ButtonList.AddChild(
+            new Label
+            {
+                Text = "Press ` in any demo for the debug console.",
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Modulate = new Color(1, 1, 1, 0.6f),
+            }
+        );
     }
 
     private void ChangeScene(string scenePath)
