@@ -15,6 +15,7 @@ Shared Godot C# library for building games. Features are self-contained vertical
 | Feature | Summary |
 |---------|---------|
 | [Audio](addons/ouranos_foundry/Features/Audio/README.md) | Pooled sound effects with polyphony limits, crossfading music and playlists, saved bus volumes |
+| [CharacterControllers](addons/ouranos_foundry/Features/CharacterControllers/README.md) | 2D character controller with swappable movement profiles (vector, kinetic, grid, rail, platformer) and an input abstraction |
 | [DebugTools](addons/ouranos_foundry/Features/DebugTools/README.md) | In-game console with typed commands, history and completion, shared toggles and a watch overlay |
 | [Health](addons/ouranos_foundry/Features/Health/README.md) | Health component with HUD bar, hearts, floating and grouped UI monitors |
 | [LootTables](addons/ouranos_foundry/Features/LootTables/README.md) | Weighted, deterministic, nestable loot tables as Godot resources |
