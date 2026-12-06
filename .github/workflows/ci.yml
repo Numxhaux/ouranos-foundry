@@ -1,6 +1,6 @@
 name: CI/CD
 
-# Runs on PRs; on main it runs as part of release.yml, which publishes after it passes.
+# Runs on PRs; on main it runs as part of the daily release.yml, which publishes after it passes.
 on:
   pull_request:
   workflow_call:
