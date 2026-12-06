@@ -8,6 +8,8 @@ public partial class DemoLauncher : Control
     private static readonly (string Name, string ScenePath)[] Demos =
     [
         ("Audio", "res://Demos/Audio/Scenes/AudioDemo.tscn"),
+        ("Combat 2D", "res://Demos/Combat/Scenes/CombatDemo2D.tscn"),
+        ("Combat 3D", "res://Demos/Combat/Scenes/CombatDemo3D.tscn"),
         ("Event Bus", "res://Demos/Events/Scenes/EventBusDemo.tscn"),
         ("Health", "res://Demos/Health/Scenes/HealthDemo.tscn"),
         ("Loot Tables", "res://Demos/LootTables/Scenes/LootTableDemo.tscn"),
