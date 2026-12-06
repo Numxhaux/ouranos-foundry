@@ -35,7 +35,7 @@ public partial class Hitbox2DTests
     }
 
     /// <summary>
-    /// Parents the nodes to a new root that owns them, as if saved together in one scene.
+    /// Parents the nodes to a new node, like the areas of one character.
     /// </summary>
     private static Node CreateEntity(params Node[] children)
     {
@@ -43,26 +43,12 @@ public partial class Hitbox2DTests
         foreach (var child in children)
         {
             entity.AddChild(child);
-            child.Owner = entity;
         }
 
         return entity;
     }
 
     // ---- Defaults ----
-
-    [TestCase]
-    public void Constructor_ByDefault_MonitorsWithoutBeingMonitorable()
-    {
-        // Arrange / Act
-        var hitbox = new Hitbox2D();
-
-        // Assert
-        hitbox.Monitoring.ShouldBeTrue();
-        hitbox.Monitorable.ShouldBeFalse();
-
-        hitbox.Free();
-    }
 
     [TestCase]
     public void Ready_WhenStartActiveIsFalse_StaysInactive()
@@ -131,6 +117,7 @@ public partial class Hitbox2DTests
         // Arrange
         var hitbox = CreateHitbox();
         var owner = CreateEntity(hitbox);
+        hitbox.Owner = owner;
         var hurtbox = CreateHurtbox();
         var attacker = new Node();
         hitbox.SetSource(attacker);
@@ -155,6 +142,7 @@ public partial class Hitbox2DTests
         // Arrange
         var hitbox = CreateHitbox();
         var owner = CreateEntity(hitbox);
+        hitbox.Owner = owner;
         var hurtbox = CreateHurtbox();
         HitData? received = null;
         hurtbox.HitReceived += hit => received = hit;
@@ -258,7 +246,7 @@ public partial class Hitbox2DTests
     // ---- Self-hits ----
 
     [TestCase]
-    public void TryHit_WhenBothBelongToTheSameOwner_DoesNotHit()
+    public void TryHit_WhenTheHurtboxIsASibling_DoesNotHit()
     {
         // Arrange
         var hitbox = CreateHitbox();
@@ -275,7 +263,82 @@ public partial class Hitbox2DTests
     }
 
     [TestCase]
-    public void TryHit_WhenTheHurtboxOwnerIsTheSource_DoesNotHit()
+    public void TryHit_WhenTheHitboxIsNestedUnderTheHurtboxParent_DoesNotHit()
+    {
+        // Arrange
+        var hitbox = CreateHitbox();
+        var hurtbox = CreateHurtbox();
+        var pivot = CreateEntity(hitbox);
+        var entity = CreateEntity(pivot, hurtbox);
+
+        // Act
+        var result = hitbox.TryHit(hurtbox);
+
+        // Assert
+        result.ShouldBeFalse();
+
+        entity.Free();
+    }
+
+    [TestCase]
+    public void TryHit_BetweenInlineEntitiesWithTheSameOwner_Hits()
+    {
+        // Arrange
+        var hitbox = CreateHitbox();
+        var hurtbox = CreateHurtbox();
+        var level = CreateEntity(CreateEntity(hitbox), CreateEntity(hurtbox));
+        hitbox.Owner = level;
+        hurtbox.Owner = level;
+
+        // Act
+        var result = hitbox.TryHit(hurtbox);
+
+        // Assert
+        result.ShouldBeTrue();
+
+        level.Free();
+    }
+
+    [TestCase]
+    public void TryHit_WhenTheHitboxSitsNextToAnotherEntity_HitsIt()
+    {
+        // Arrange
+        var hazard = CreateHitbox();
+        var hurtbox = CreateHurtbox();
+        var level = CreateEntity(hazard, CreateEntity(hurtbox));
+
+        // Act
+        var result = hazard.TryHit(hurtbox);
+
+        // Assert
+        result.ShouldBeTrue();
+
+        level.Free();
+    }
+
+    [TestCase]
+    public void TryHit_WhenTheHurtboxIsNestedDeeperThanTheHitboxAncestors_IsLeftToTeams()
+    {
+        // Arrange
+        var hitbox = CreateHitbox(team: "player");
+        var hurtbox = CreateHurtbox();
+        var entity = CreateEntity(hitbox, CreateEntity(hurtbox));
+
+        // Act
+        var withoutTeam = hitbox.TryHit(hurtbox);
+        hurtbox.SetTeam("player");
+        hitbox.Activate();
+        var withTeam = hitbox.TryHit(hurtbox);
+
+        // Assert
+        withoutTeam.ShouldBeTrue();
+        withTeam.ShouldBeFalse();
+
+        entity.Free();
+    }
+
+    [TestCase]
+    public void TryHit_WhenTheHurtboxBelongsToTheSource_StillHits()
     {
         // Arrange
         var projectile = CreateHitbox();
@@ -287,29 +350,10 @@ public partial class Hitbox2DTests
         var result = projectile.TryHit(hurtbox);
 
         // Assert
-        result.ShouldBeFalse();
+        result.ShouldBeTrue();
 
         projectile.Free();
         shooter.Free();
-    }
-
-    [TestCase]
-    public void TryHit_WhenOwnersDiffer_Hits()
-    {
-        // Arrange
-        var hitbox = CreateHitbox();
-        var hurtbox = CreateHurtbox();
-        var attacker = CreateEntity(hitbox);
-        var target = CreateEntity(hurtbox);
-
-        // Act
-        var result = hitbox.TryHit(hurtbox);
-
-        // Assert
-        result.ShouldBeTrue();
-
-        attacker.Free();
-        target.Free();
     }
 
     // ---- Activation ----

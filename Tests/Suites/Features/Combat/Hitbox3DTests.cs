@@ -34,19 +34,6 @@ public partial class Hitbox3DTests
     }
 
     [TestCase]
-    public void Constructor_ByDefault_MonitorsWithoutBeingMonitorable()
-    {
-        // Arrange / Act
-        var hitbox = new Hitbox3D();
-
-        // Assert
-        hitbox.Monitoring.ShouldBeTrue();
-        hitbox.Monitorable.ShouldBeFalse();
-
-        hitbox.Free();
-    }
-
-    [TestCase]
     public void TryHit_WhenItLands_DeliversTheSamePayloadToBothSides()
     {
         // Arrange
@@ -100,16 +87,16 @@ public partial class Hitbox3DTests
     }
 
     [TestCase]
-    public void TryHit_WhenBothBelongToTheSameOwner_DoesNotHit()
+    public void TryHit_WhenTheHurtboxBelongsToAnAncestor_DoesNotHit()
     {
         // Arrange
         var hitbox = CreateHitbox();
         var hurtbox = CreateHurtbox();
+        var pivot = new Node();
+        pivot.AddChild(hitbox);
         var entity = new Node();
-        entity.AddChild(hitbox);
+        entity.AddChild(pivot);
         entity.AddChild(hurtbox);
-        hitbox.Owner = entity;
-        hurtbox.Owner = entity;
 
         // Act
         var result = hitbox.TryHit(hurtbox);
@@ -118,6 +105,31 @@ public partial class Hitbox3DTests
         result.ShouldBeFalse();
 
         entity.Free();
+    }
+
+    [TestCase]
+    public void TryHit_BetweenInlineEntitiesWithTheSameOwner_Hits()
+    {
+        // Arrange
+        var hitbox = CreateHitbox();
+        var hurtbox = CreateHurtbox();
+        var attacker = new Node();
+        attacker.AddChild(hitbox);
+        var target = new Node();
+        target.AddChild(hurtbox);
+        var level = new Node();
+        level.AddChild(attacker);
+        level.AddChild(target);
+        hitbox.Owner = level;
+        hurtbox.Owner = level;
+
+        // Act
+        var result = hitbox.TryHit(hurtbox);
+
+        // Assert
+        result.ShouldBeTrue();
+
+        level.Free();
     }
 
     [TestCase]

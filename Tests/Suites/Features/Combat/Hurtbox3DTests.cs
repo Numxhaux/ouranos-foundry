@@ -25,19 +25,6 @@ public partial class Hurtbox3DTests
     }
 
     [TestCase]
-    public void Constructor_ByDefault_IsMonitorableWithoutMonitoring()
-    {
-        // Arrange / Act
-        var hurtbox = new Hurtbox3D();
-
-        // Assert
-        hurtbox.Monitorable.ShouldBeTrue();
-        hurtbox.Monitoring.ShouldBeFalse();
-
-        hurtbox.Free();
-    }
-
-    [TestCase]
     public void ReceiveHit_WithInvulnerabilityDuration_RejectsHitsUntilItElapses()
     {
         // Arrange

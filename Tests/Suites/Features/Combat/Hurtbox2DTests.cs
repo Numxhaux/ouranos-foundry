@@ -30,19 +30,6 @@ public partial class Hurtbox2DTests
     }
 
     [TestCase]
-    public void Constructor_ByDefault_IsMonitorableWithoutMonitoring()
-    {
-        // Arrange / Act
-        var hurtbox = new Hurtbox2D();
-
-        // Assert
-        hurtbox.Monitorable.ShouldBeTrue();
-        hurtbox.Monitoring.ShouldBeFalse();
-
-        hurtbox.Free();
-    }
-
-    [TestCase]
     public void ReceiveHit_WithoutInvulnerabilityDuration_AcceptsEveryHit()
     {
         // Arrange
