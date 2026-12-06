@@ -39,7 +39,6 @@ _damageEnemy2Button = NodePath("VBoxContainer/EnemyButtons/DamageEnemy2Button")
 
 [node name="PlayerHealth" type="Node" parent="Entities/Player" unique_id=1363944447]
 script = ExtResource("6_health_comp")
-AllowRevival = true
 
 [node name="Enemy1" type="Node2D" parent="Entities" unique_id=1021121757]
 
