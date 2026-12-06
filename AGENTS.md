@@ -46,7 +46,7 @@ addons/ouranos_foundry/   Shipped addon (keep this path: icons are referenced by
     Types/        Plain C# types: records, enums, structs (no Godot base class)
     Utils/        Static helpers and plain helper classes
     README.md     Pieces, usage, extension points
-  Core/           Shared, feature-agnostic code (e.g. SeededRng, WeightedRandom, FoundryRandom, StateMachine, LogLevel, Bresenham, StableId)
+  Core/           Shared, feature-agnostic code (e.g. SeededRng, WeightedRandom, FoundryRandom, StateMachine, LogLevel, UpdateMode, Bresenham, StableId)
     Attributes/
     Nodes/        Shared nodes (StateMachine, State)
     Resources/    Shared resources (FoundryRandom)
