@@ -338,7 +338,7 @@ public partial class Hitbox2DTests
     }
 
     [TestCase]
-    public void TryHit_WhenTheHurtboxBelongsToTheSource_StillHits()
+    public void TryHit_WhenTheHurtboxBelongsToTheSource_DoesNotHit()
     {
         // Arrange
         var projectile = CreateHitbox();
@@ -350,7 +350,7 @@ public partial class Hitbox2DTests
         var result = projectile.TryHit(hurtbox);
 
         // Assert
-        result.ShouldBeTrue();
+        result.ShouldBeFalse();
 
         projectile.Free();
         shooter.Free();
