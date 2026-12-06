@@ -1109,7 +1109,8 @@ public class HealthComponentTests
     {
         // Arrange
         var (root, component) = CreateArmoured();
-        var attacker = new RefCounted();
+        var attacker = new Node();
+        root.AddChild(attacker);
 
         // Act
         component.Damage(10f, attacker, "poison");
@@ -1162,7 +1163,8 @@ public class HealthComponentTests
         // Arrange
         var (root, component) = CreateComponent(startingHealth: 50f);
         component._Ready();
-        var healer = new RefCounted();
+        var healer = new Node();
+        root.AddChild(healer);
         GodotObject? received = null;
         component.HealthIncreased += (_, _, source) => received = source;
 
@@ -1182,7 +1184,8 @@ public class HealthComponentTests
         var (root, component) = CreateArmoured(startingHealth: 60f);
         component.SurvivesLethalHits = true;
         component.SetInvulnerable(true);
-        var killer = new RefCounted();
+        var killer = new Node();
+        root.AddChild(killer);
         GodotObject? receivedSource = null;
         component.HealthDecreased += (_, _, source, _) => receivedSource = source;
         var signals = Record(component);
