@@ -166,7 +166,7 @@ There is one test project: `Tests/OuranosFoundry.Tests.csproj`, using GdUnit4Net
 | `pre-commit` | CSharpier check → `dotnet format style --verify-no-changes` → `dotnet format analyzers --verify-no-changes`. Fix failures with `./Automation/format.sh`. |
 | `pre-push` | `dotnet build OuranosFoundry.sln` → Git LFS pre-push (only when `.gitattributes` tracks LFS files) |
 | CI (`.github/workflows/ci.yml`, on PRs and as part of Release) | lint → build → test (GdUnit4 under headless Godot 4.6.3) and package (`package.yml`: subtree split + zip, each installed into a generated game by `Automation/consumer-smoke.sh`) |
-| Release (`.github/workflows/release.yml`, on every push to `main`) | CI → if the addon or Godot version changed: `Automation/next-version.sh` → tag `v…`, push the `addon` branch (`git subtree split`) and `addon-v…` tag → GitHub release with generated notes and the addon zip |
+| Release (`.github/workflows/release.yml`, daily at 03:17 UTC on `main`, or run by hand) | if the addon or Godot version changed since the last release: CI → `Automation/next-version.sh` → tag `v…`, push the `addon` branch (`git subtree split`) and `addon-v…` tag → GitHub release with generated notes and the addon zip |
 
 To check the packaged addon locally: `GODOT_BIN=… Automation/consumer-smoke.sh zip <zip>`, or `… submodule <repo> [branch]` (needs `git subtree` to create the branch).
 
@@ -180,10 +180,10 @@ Write every issue and PR from the templates in [`docs/templates/`](docs/template
 
 ### Versioning & releases
 
-- **Versions are `<Godot version>.<N>`** (e.g. `4.6.3.0`), and nobody sets them by hand. Merging to `main` releases automatically: `Automation/next-version.sh` takes the Godot version from `Godot.NET.Sdk/x.y.z` in `OuranosFoundry.csproj` and bumps `N` past the highest `v<godot>.*` tag, starting at 0 for a new Godot version.
+- **Versions are `<Godot version>.<N>`** (e.g. `4.6.3.0`), and nobody sets them by hand. Merges to `main` are released automatically by a daily scheduled run (trigger it early with `gh workflow run release.yml`): `Automation/next-version.sh` takes the Godot version from `Godot.NET.Sdk/x.y.z` in `OuranosFoundry.csproj` and bumps `N` past the highest `v<godot>.*` tag, starting at 0 for a new Godot version.
 - **Upgrading Godot** means changing every pin together: both `.csproj` files and `setup-godot` in `ci.yml` and `package.yml`. `next-version.sh` fails the release if they disagree.
 - **Release notes are generated from PR titles,** so give PRs Conventional Commit titles. Mark breaking API changes with `!` (`feat!: …`), because the version number can't express them.
-- **Pushes that don't touch `addons/ouranos_foundry/`** (docs, demos, CI) don't publish a release, unless the Godot version changed.
+- **Days with no change under `addons/ouranos_foundry/`** (only docs, demos, CI) don't publish a release or run CI, unless the Godot version changed. Several merges in one day ship as one release.
 - **Never create release tags or commit to the `addon` branch by hand.** The release workflow owns them.
 
 **Git LFS:** binary assets (png, jpg, ogg, wav, glb, fbx, ttf, …) are tracked through `.gitattributes`. Make sure `git lfs install` has been run.

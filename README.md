@@ -60,7 +60,7 @@ The `addon` branch contains only the addon folder, so no demos, tests or project
 
 A release version is `<Godot version>.<N>`: `4.6.3.0` is the first Foundry release built and tested against Godot 4.6.3, and `4.6.3.1` the next. Pick the newest release whose first three parts match your editor. The version number can't express Foundry's own breaking changes, so their PRs use a Conventional Commit `!` title (`feat!: …`), which appears in the release notes.
 
-Releases are automatic. Every push to `main` runs CI. If anything under `addons/ouranos_foundry/` changed since the last release, or the Godot version changed, the release workflow then publishes the next version (`Automation/next-version.sh` bumps `N`, or starts at `.0` for a new Godot version). A release consists of a `v<version>` tag, the `addon` branch with an `addon-v<version>` tag, and a GitHub release with generated notes and the zip. Every PR already builds both and installs them into a generated Godot game (`Automation/consumer-smoke.sh`), so a release can't ship an addon that doesn't build.
+Releases are automatic. The release workflow runs once a day on `main` (or on demand with `gh workflow run release.yml`). If anything under `addons/ouranos_foundry/` changed since the last release, or the Godot version changed, it runs CI and then publishes the next version (`Automation/next-version.sh` bumps `N`, or starts at `.0` for a new Godot version). A release consists of a `v<version>` tag, the `addon` branch with an `addon-v<version>` tag, and a GitHub release with generated notes and the zip. Every PR already builds both and installs them into a generated Godot game (`Automation/consumer-smoke.sh`), so a release can't ship an addon that doesn't build.
 
 ## Project Layout
 
