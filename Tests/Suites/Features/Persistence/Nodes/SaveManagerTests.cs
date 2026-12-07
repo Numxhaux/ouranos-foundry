@@ -4,6 +4,7 @@ using System.IO;
 using GdUnit4;
 using Godot;
 using Ouranos.Foundry.Core.Types;
+using Ouranos.Foundry.Features.Health.Nodes;
 using Ouranos.Foundry.Features.Persistence.Nodes;
 using Shouldly;
 
@@ -432,6 +433,247 @@ public class SaveManagerTests
         manager.DeleteSave("a").ShouldBeFalse();
 
         Cleanup(root, directory);
+    }
+
+    [TestCase]
+    public void RestoreOnEnter_WhenAGroupNodeEntersTheTree_RestoresItAfterItsReady()
+    {
+        // Arrange
+        var (root, manager, directory) = CreateRestoringManager();
+        var health = AddHealth(root);
+        health.SetHealth(70f);
+        manager.Save(Slot).ShouldBeTrue();
+        health.Free();
+        manager.Load(Slot).ShouldBeTrue();
+
+        // Act: _Ready sets the fresh component to full health; the restore must come after.
+        var restored = AddHealth(root);
+
+        // Assert
+        restored.CurrentHealth.ShouldBe(70f);
+
+        Cleanup(root, directory);
+    }
+
+    [TestCase]
+    public void RestoreOnEnter_WhenANodeReentersTheTree_LeavesItsNewerStateAlone()
+    {
+        // Arrange
+        var (root, manager, directory) = CreateRestoringManager();
+        var saveable = AddSaveable(root, "Player", "player");
+        saveable.Count = 1;
+        manager.Save(Slot);
+        saveable.Count = 2;
+
+        // Act
+        root.RemoveChild(saveable);
+        root.AddChild(saveable);
+
+        // Assert
+        saveable.Count.ShouldBe(2);
+
+        Cleanup(root, directory);
+    }
+
+    [TestCase]
+    public void RestoreOnEnter_WhenOff_LeavesEnteringNodesAlone()
+    {
+        // Arrange
+        var (root, manager, directory) = CreateManager();
+        AddSaveable(root, "Player", "player").Count = 1;
+        manager.Save(Slot);
+        root.GetNode("Player").Free();
+
+        // Act
+        var entered = AddSaveable(root, "Player", "player");
+
+        // Assert
+        entered.LoadCount.ShouldBe(0);
+
+        Cleanup(root, directory);
+    }
+
+    [TestCase]
+    public void RestoreAll_AfterStateChanged_AppliesTheHeldDataWithoutAFile()
+    {
+        // Arrange
+        var (root, manager, directory) = CreateManager();
+        var saveable = AddSaveable(root, "Player", "player");
+        saveable.Count = 1;
+        manager.Save(Slot);
+        manager.DeleteSave(Slot);
+        saveable.Count = 2;
+
+        // Act
+        var restored = manager.RestoreAll();
+
+        // Assert
+        restored.ShouldBeTrue();
+        saveable.Count.ShouldBe(1);
+
+        Cleanup(root, directory);
+    }
+
+    [TestCase]
+    public void Capture_WhenTheSaveableLeavesAndReturns_RestoresTheCapturedStateWithoutAFile()
+    {
+        // Arrange
+        var (root, manager, directory) = CreateManager();
+        var saveable = AddSaveable(root, "Chest", "chest");
+        saveable.Count = 3;
+
+        // Act
+        var captured = manager.Capture();
+        saveable.Free();
+        var returned = AddSaveable(root, "Chest", "chest");
+        var restored = manager.Restore(returned);
+
+        // Assert
+        captured.ShouldBeTrue();
+        restored.ShouldBeTrue();
+        returned.Count.ShouldBe(3);
+        manager.HasSave(Slot).ShouldBeFalse();
+
+        Cleanup(root, directory);
+    }
+
+    [TestCase]
+    public void Forget_WithAHeldEntry_DropsItFromLaterSaves()
+    {
+        // Arrange
+        var (root, manager, directory) = CreateManager();
+        var enemy = AddSaveable(root, "Enemy", "enemy");
+        manager.Save(Slot);
+        enemy.Free();
+
+        // Act
+        var forgotten = manager.Forget("enemy");
+        manager.Save(Slot);
+
+        // Assert
+        forgotten.ShouldBeTrue();
+        manager.Forget("enemy").ShouldBeFalse();
+        File.ReadAllText(ProjectSettings.GlobalizePath(manager.GetSlotPath(Slot)))
+            .ShouldNotContain("enemy");
+
+        Cleanup(root, directory);
+    }
+
+    [TestCase]
+    public void Find_WithAManagerInTheTree_ReturnsIt()
+    {
+        // Arrange
+        var (root, manager, directory) = CreateManager();
+
+        // Act
+        var found = SaveManager.Find(root.GetTree());
+
+        // Assert
+        found.ShouldBe(manager);
+
+        Cleanup(root, directory);
+    }
+
+    [TestCase]
+    public void SaveAndLoad_WithAGDScriptNode_UseItsSaveAndLoadMethods()
+    {
+        // Arrange
+        var (root, manager, directory) = CreateManager();
+        var chest = AddScriptSaveable(root);
+        chest.Set("coins", 12);
+        manager.Save(Slot).ShouldBeTrue();
+        var saved = File.ReadAllText(ProjectSettings.GlobalizePath(manager.GetSlotPath(Slot)));
+        chest.Set("coins", 0);
+
+        // Act
+        var loaded = manager.Load(Slot);
+
+        // Assert
+        loaded.ShouldBeTrue();
+        saved.ShouldContain("s:chest");
+        chest.Get("coins").AsInt32().ShouldBe(12);
+
+        Cleanup(root, directory);
+    }
+
+    [TestCase]
+    public void GetSlotHeader_AfterSave_ReturnsTheHeaderAsADictionary()
+    {
+        // Arrange
+        var (root, manager, directory) = CreateManager(version: 3);
+        manager.Save(Slot, new() { ["scene"] = "res://forest.tscn" });
+
+        // Act
+        var header = manager.GetSlotHeader(Slot);
+        var missing = manager.GetSlotHeader("empty");
+
+        // Assert
+        header["version"].AsInt32().ShouldBe(3);
+        header["saved_at"].AsInt64().ShouldBeGreaterThan(0);
+        header["metadata"].AsGodotDictionary()["scene"].AsString().ShouldBe("res://forest.tscn");
+        missing.ShouldBeEmpty();
+
+        Cleanup(root, directory);
+    }
+
+    [TestCase]
+    public void HasSaveAndDeleteSave_WithAnInvalidSlotName_ReturnFalse()
+    {
+        // Arrange
+        var (root, manager, directory) = CreateManager();
+
+        // Act
+        var has = manager.HasSave("../escape");
+        var deleted = manager.DeleteSave("");
+
+        // Assert
+        has.ShouldBeFalse();
+        deleted.ShouldBeFalse();
+
+        Cleanup(root, directory);
+    }
+
+    private static (Node root, SaveManager manager, string directory) CreateRestoringManager()
+    {
+        var (root, manager, directory) = CreateManager();
+        // Set before the manager enters the tree, as the scene loader does.
+        root.RemoveChild(manager);
+        manager.With(SaveManager.PropertyName.RestoreOnEnter, true);
+        root.AddChild(manager);
+        return (root, manager, directory);
+    }
+
+    private static HealthComponent AddHealth(Node root)
+    {
+        var health = new HealthComponent { Name = "Health" };
+        health.AddToGroup(SaveManager.DefaultSaveGroup);
+        root.AddChild(health);
+        return health;
+    }
+
+    private static Node AddScriptSaveable(Node root)
+    {
+        var script = new GDScript
+        {
+            SourceCode = """
+                extends Node
+
+                var save_key := "chest"
+                var coins := 0
+
+                func save() -> Dictionary:
+                    return {"coins": coins}
+
+                func load(data: Dictionary) -> void:
+                    coins = data["coins"]
+                """,
+        };
+        script.Reload();
+        var node = new Node { Name = "Chest" };
+        node.SetScript(script);
+        node.AddToGroup(SaveManager.DefaultSaveGroup);
+        root.AddChild(node);
+        return node;
     }
 
     private sealed class Settings : ISaveable

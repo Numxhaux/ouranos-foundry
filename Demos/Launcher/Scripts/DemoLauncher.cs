@@ -21,7 +21,7 @@ public partial class DemoLauncher : Control
         ("Interaction 2D", "res://Demos/Interaction/Scenes/InteractionDemo2D.tscn"),
         ("Interaction 3D", "res://Demos/Interaction/Scenes/InteractionDemo3D.tscn"),
         ("Loot Tables", "res://Demos/LootTables/Scenes/LootTableDemo.tscn"),
-        ("Persistence", "res://Demos/Persistence/Scenes/PersistenceDemo.tscn"),
+        ("Persistence", "res://Demos/Persistence/Scenes/PersistenceMenu.tscn"),
         (
             "Procedural Generation",
             "res://Demos/ProceduralGeneration/Scenes/ProceduralGeneration.tscn"
