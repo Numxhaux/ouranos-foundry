@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using GdUnit4;
 using Godot;
+using Ouranos.Foundry.Core.Resources;
 using Ouranos.Foundry.Features.Health.Nodes;
 using Shouldly;
 
@@ -341,18 +342,19 @@ public class HealthComponentTests
     }
 
     [TestCase]
-    public void Deserialize_WhenKeysMissing_ShouldUseDefaults()
+    public void Deserialize_WhenHealthKeyMissing_KeepsCurrentHealth()
     {
         // Arrange
-        var (root, component) = CreateComponent();
-
-        var data = new Godot.Collections.Dictionary<string, Variant>();
+        var (root, component) = CreateComponent(startingHealth: 70f);
+        component._Ready();
+        var signals = Record(component);
 
         // Act
-        component.Deserialize(data);
+        component.Deserialize([]);
 
         // Assert
-        component.CurrentHealth.ShouldBe(0f);
+        component.CurrentHealth.ShouldBe(70f);
+        signals.ShouldBeEmpty();
 
         root.Free();
     }
@@ -675,7 +677,7 @@ public class HealthComponentTests
 
         float? receivedAmount = null;
         float? receivedCurrent = null;
-        component.HealthDecreased += (amount, current, _) =>
+        component.HealthDecreased += (amount, current, _, _) =>
         {
             receivedAmount = amount;
             receivedCurrent = current;
@@ -744,7 +746,7 @@ public class HealthComponentTests
 
         var depleted = 0;
         component.HealthDepleted += () => depleted++;
-        component.HealthDecreased += (_, current, _) =>
+        component.HealthDecreased += (_, current, _, _) =>
         {
             // An execute threshold: finish off anything left under 25 health.
             if (current is > 0f and < 25f)
@@ -772,7 +774,7 @@ public class HealthComponentTests
 
         float? receivedAmount = null;
         float? receivedCurrent = null;
-        component.HealthIncreased += (amount, current) =>
+        component.HealthIncreased += (amount, current, _) =>
         {
             receivedAmount = amount;
             receivedCurrent = current;
@@ -816,7 +818,7 @@ public class HealthComponentTests
         component._Ready();
 
         var signalOrder = new List<string>();
-        component.HealthDecreased += (_, _, _) => signalOrder.Add("health_decreased");
+        component.HealthDecreased += (_, _, _, _) => signalOrder.Add("health_decreased");
         component.HealthChanged += (_, _) => signalOrder.Add("health_changed");
 
         // Act
@@ -838,7 +840,7 @@ public class HealthComponentTests
         component._Ready();
 
         var signalOrder = new List<string>();
-        component.HealthDecreased += (_, _, _) => signalOrder.Add("health_decreased");
+        component.HealthDecreased += (_, _, _, _) => signalOrder.Add("health_decreased");
         component.HealthChanged += (_, _) => signalOrder.Add("health_changed");
         component.HealthDepleted += () => signalOrder.Add("health_depleted");
 
@@ -863,7 +865,7 @@ public class HealthComponentTests
         component.Set(HealthComponent.PropertyName.AllowRevival, true);
 
         var signalOrder = new List<string>();
-        component.HealthIncreased += (_, _) => signalOrder.Add("health_increased");
+        component.HealthIncreased += (_, _, _) => signalOrder.Add("health_increased");
         component.HealthChanged += (_, _) => signalOrder.Add("health_changed");
         component.HealthRestored += () => signalOrder.Add("health_restored");
 
@@ -889,8 +891,8 @@ public class HealthComponentTests
         var source = new Node();
         root.AddChild(source);
 
-        Node? receivedSource = null;
-        component.HealthDecreased += (_, _, source) => receivedSource = source;
+        GodotObject? receivedSource = null;
+        component.HealthDecreased += (_, _, source, _) => receivedSource = source;
 
         // Act
         component.Damage(30f, source);
@@ -966,5 +968,453 @@ public class HealthComponentTests
         healthChangedFired.ShouldBeTrue();
 
         root.Free();
+    }
+
+    [TestCase]
+    public void Deserialize_WhenSavedDeadWhileAlive_EmitsHealthDepleted()
+    {
+        // Arrange
+        var (root, component) = CreateComponent();
+        component._Ready();
+        var signals = Record(component);
+
+        // Act
+        component.Deserialize(new() { { "current_health", 0f } });
+
+        // Assert
+        component.IsDead.ShouldBeTrue();
+        signals.ShouldBe(["changed", "depleted"]);
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Deserialize_WhenSavedAliveWhileDead_EmitsHealthRestored()
+    {
+        // Arrange
+        var (root, component) = CreateComponent();
+        component._Ready();
+        component.Kill();
+        var signals = Record(component);
+
+        // Act
+        component.Deserialize(new() { { "current_health", 40f } });
+
+        // Assert
+        component.CurrentHealth.ShouldBe(40f);
+        signals.ShouldBe(["changed", "restored"]);
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Deserialize_WithMaxHealthProvider_DoesNotClampUntilRefreshed()
+    {
+        // Arrange: the provider's inputs (e.g. a stat block) load after the health does.
+        var (root, component) = CreateComponent(baseMaxHealth: 100f);
+        component._Ready();
+        var providedMax = 100f;
+        component.MaxHealthProvider = () => providedMax;
+
+        // Act
+        component.Deserialize(new() { { "current_health", 150f } });
+        var beforeProviderLoaded = component.CurrentHealth;
+        providedMax = 120f;
+        component.RefreshMaxHealth();
+
+        // Assert
+        beforeProviderLoaded.ShouldBe(150f);
+        component.CurrentHealth.ShouldBe(120f);
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Damage_ForwardsDamageTypeToSignal_NullWhenOmitted()
+    {
+        // Arrange
+        var (root, component) = CreateComponent();
+        component._Ready();
+        var types = new List<DamageTypeDefinition?>();
+        component.HealthDecreased += (_, _, _, damageType) => types.Add(damageType);
+
+        // Act
+        component.Damage(10f, damageType: ArmouredHealth.Fire);
+        component.Damage(10f);
+
+        // Assert
+        types.Count.ShouldBe(2);
+        types[0].ShouldBeSameAs(ArmouredHealth.Fire);
+        types[1].ShouldBeNull();
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Damage_WhenSubclassReducesIt_AppliesAndReportsTheModifiedAmount()
+    {
+        // Arrange
+        var (root, component) = CreateArmoured();
+        component.FireResistance = 0.5f;
+        var decreased = 0f;
+        component.HealthDecreased += (amount, _, _, _) => decreased = amount;
+
+        // Act
+        var dealt = component.Damage(40f, damageType: ArmouredHealth.Fire);
+
+        // Assert
+        dealt.ShouldBe(20f);
+        decreased.ShouldBe(20f);
+        component.CurrentHealth.ShouldBe(80f);
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Damage_WhenSubclassNegatesIt_ChangesNothing()
+    {
+        // Arrange
+        var (root, component) = CreateArmoured();
+        component.FireResistance = 1f;
+        var signals = Record(component);
+
+        // Act
+        var dealt = component.Damage(40f, damageType: ArmouredHealth.Fire);
+
+        // Assert
+        dealt.ShouldBe(0f);
+        component.CurrentHealth.ShouldBe(100f);
+        signals.ShouldBeEmpty();
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Damage_WhenSubclassCapsIt_SurvivesAtOneHealth()
+    {
+        // Arrange
+        var (root, component) = CreateArmoured();
+        component.SurvivesLethalHits = true;
+
+        // Act
+        var dealt = component.Damage(500f);
+
+        // Assert
+        dealt.ShouldBe(99f);
+        component.CurrentHealth.ShouldBe(1f);
+        component.IsDead.ShouldBeFalse();
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Damage_PassesSourceAndTypeToModifyDamage()
+    {
+        // Arrange
+        var (root, component) = CreateArmoured();
+        var attacker = new Node();
+        root.AddChild(attacker);
+
+        // Act
+        component.Damage(10f, attacker, ArmouredHealth.Poison);
+
+        // Assert
+        component.LastDamageSource.ShouldBe(attacker);
+        component.LastDamageType.ShouldBeSameAs(ArmouredHealth.Poison);
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Damage_WhenInvulnerable_DoesNotCallModifyDamage()
+    {
+        // Arrange
+        var (root, component) = CreateArmoured();
+        component.SetInvulnerable(true);
+
+        // Act
+        component.Damage(10f, damageType: ArmouredHealth.Poison);
+
+        // Assert
+        component.ModifyDamageCalls.ShouldBe(0);
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Heal_WhenSubclassScalesIt_AppliesTheModifiedAmountClampedToMax()
+    {
+        // Arrange
+        var (root, component) = CreateArmoured(startingHealth: 50f);
+        component.HealingMultiplier = 2f;
+
+        // Act
+        var first = component.Heal(10f);
+        var second = component.Heal(100f);
+
+        // Assert
+        first.ShouldBe(20f);
+        second.ShouldBe(30f);
+        component.CurrentHealth.ShouldBe(100f);
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Heal_ForwardsSourceToSignal()
+    {
+        // Arrange
+        var (root, component) = CreateComponent(startingHealth: 50f);
+        component._Ready();
+        var healer = new Node();
+        root.AddChild(healer);
+        GodotObject? received = null;
+        component.HealthIncreased += (_, _, source) => received = source;
+
+        // Act
+        component.Heal(10f, healer);
+
+        // Assert
+        received.ShouldBe(healer);
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Kill_WhenInvulnerableAndArmoured_RemovesAllHealth()
+    {
+        // Arrange
+        var (root, component) = CreateArmoured(startingHealth: 60f);
+        component.SurvivesLethalHits = true;
+        component.SetInvulnerable(true);
+        var killer = new Node();
+        root.AddChild(killer);
+        GodotObject? receivedSource = null;
+        component.HealthDecreased += (_, _, source, _) => receivedSource = source;
+        var signals = Record(component);
+
+        // Act
+        var removed = component.Kill(killer);
+
+        // Assert
+        removed.ShouldBe(60f);
+        component.IsDead.ShouldBeTrue();
+        receivedSource.ShouldBe(killer);
+        signals.ShouldBe(["decreased", "changed", "depleted"]);
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Kill_WhenAlreadyDead_DoesNothing()
+    {
+        // Arrange
+        var (root, component) = CreateComponent();
+        component._Ready();
+        component.Kill();
+        var signals = Record(component);
+
+        // Act
+        var removed = component.Kill();
+
+        // Assert
+        removed.ShouldBe(0f);
+        signals.ShouldBeEmpty();
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Revive_WhenDeadAndRevivalDisallowed_RestoresTheGivenHealth()
+    {
+        // Arrange
+        var (root, component) = CreateComponent();
+        component._Ready();
+        component.Kill();
+        var healedByStrayTick = component.Heal(5f);
+        var signals = Record(component);
+
+        // Act
+        var revived = component.Revive(30f);
+
+        // Assert
+        healedByStrayTick.ShouldBe(0f);
+        revived.ShouldBeTrue();
+        component.CurrentHealth.ShouldBe(30f);
+        signals.ShouldBe(["increased", "changed", "restored"]);
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Revive_WithoutAnAmount_RestoresFullHealth()
+    {
+        // Arrange
+        var (root, component) = CreateComponent();
+        component._Ready();
+        component.Kill();
+
+        // Act
+        component.Revive();
+
+        // Assert
+        component.CurrentHealth.ShouldBe(100f);
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Revive_WhenAmountExceedsMax_ClampsToMax()
+    {
+        // Arrange
+        var (root, component) = CreateComponent();
+        component._Ready();
+        component.Kill();
+
+        // Act
+        component.Revive(500f);
+
+        // Assert
+        component.CurrentHealth.ShouldBe(100f);
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Revive_IgnoresModifyHeal()
+    {
+        // Arrange
+        var (root, component) = CreateArmoured();
+        component.HealingMultiplier = 0f;
+        component.Kill();
+
+        // Act
+        component.Revive(30f);
+
+        // Assert
+        component.CurrentHealth.ShouldBe(30f);
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Revive_WhenAlive_DoesNothing()
+    {
+        // Arrange
+        var (root, component) = CreateComponent(startingHealth: 40f);
+        component._Ready();
+        var signals = Record(component);
+
+        // Act
+        var revived = component.Revive();
+
+        // Assert
+        revived.ShouldBeFalse();
+        component.CurrentHealth.ShouldBe(40f);
+        signals.ShouldBeEmpty();
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void SetHealth_ClampsAndEmitsOnlyHealthChanged()
+    {
+        // Arrange
+        var (root, component) = CreateArmoured();
+        component.SetInvulnerable(true);
+        var signals = Record(component);
+
+        // Act
+        component.SetHealth(25f);
+        var lowered = component.CurrentHealth;
+        component.SetHealth(500f);
+
+        // Assert
+        lowered.ShouldBe(25f);
+        component.CurrentHealth.ShouldBe(100f);
+        signals.ShouldBe(["changed", "changed"]);
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void SetHealth_WhenItKillsOrRevives_EmitsTheStateSignal()
+    {
+        // Arrange
+        var (root, component) = CreateComponent();
+        component._Ready();
+        var signals = Record(component);
+
+        // Act
+        component.SetHealth(-10f);
+        var wasDead = component.IsDead;
+        component.SetHealth(10f);
+
+        // Assert
+        wasDead.ShouldBeTrue();
+        component.CurrentHealth.ShouldBe(10f);
+        signals.ShouldBe(["changed", "depleted", "changed", "restored"]);
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void SetHealth_WhenUnchanged_EmitsNothing()
+    {
+        // Arrange
+        var (root, component) = CreateComponent(startingHealth: 40f);
+        component._Ready();
+        var signals = Record(component);
+
+        // Act
+        component.SetHealth(40f);
+
+        // Assert
+        signals.ShouldBeEmpty();
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void ResetToFull_WhenDead_RevivesAtMaxHealth()
+    {
+        // Arrange
+        var (root, component) = CreateComponent();
+        component._Ready();
+        component.Kill();
+        var signals = Record(component);
+
+        // Act
+        component.ResetToFull();
+
+        // Assert
+        component.CurrentHealth.ShouldBe(100f);
+        signals.ShouldBe(["changed", "restored"]);
+
+        root.Free();
+    }
+
+    private static (Node root, ArmouredHealth component) CreateArmoured(float startingHealth = -1f)
+    {
+        var root = new Node();
+        var component = new ArmouredHealth().With(
+            HealthComponent.PropertyName.StartingHealth,
+            startingHealth
+        );
+        root.AddChild(component);
+        component._Ready();
+        return (root, component);
+    }
+
+    /// <summary>The health signals emitted from now on, in order.</summary>
+    private static List<string> Record(HealthComponent component)
+    {
+        var signals = new List<string>();
+        component.HealthIncreased += (_, _, _) => signals.Add("increased");
+        component.HealthDecreased += (_, _, _, _) => signals.Add("decreased");
+        component.HealthChanged += (_, _) => signals.Add("changed");
+        component.HealthDepleted += () => signals.Add("depleted");
+        component.HealthRestored += () => signals.Add("restored");
+        return signals;
     }
 }
