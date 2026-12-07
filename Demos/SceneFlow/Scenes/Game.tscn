@@ -2,14 +2,18 @@
 
 [ext_resource type="Script" path="res://Demos/SceneFlow/Scripts/FlowButton.cs" id="1_button"]
 [ext_resource type="Script" path="res://Demos/SceneFlow/Scripts/BouncingSquare.cs" id="2_square"]
+[ext_resource type="Script" path="res://Demos/SceneFlow/Scripts/GeneratedLevel.cs" id="3_level"]
 
-[node name="Game" type="Control"]
+[node name="Game" type="Control" node_paths=PackedStringArray("Hint", "NextLevel")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+script = ExtResource("3_level")
+Hint = NodePath("Hud/Hint")
+NextLevel = NodePath("Hud/NextLevel")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -34,11 +38,15 @@ layout_mode = 0
 offset_left = 16.0
 offset_top = 16.0
 offset_right = 316.0
-offset_bottom = 96.0
+offset_bottom = 128.0
 
 [node name="Hint" type="Label" parent="Hud"]
 layout_mode = 2
 text = "Playing. Esc pauses."
+
+[node name="NextLevel" type="Button" parent="Hud"]
+layout_mode = 2
+text = "Next level"
 
 [node name="Lose" type="Button" parent="Hud"]
 layout_mode = 2
