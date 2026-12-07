@@ -202,6 +202,7 @@ Write every issue and PR from the templates in [`docs/templates/`](docs/template
 - **Abilities:** `Features/Abilities/README.md`. Covers the activation checks, cost wiring, charge and recharge rules, `UpdateMode` and the standalone `Cooldown`.
 - **Audio:** `Features/Audio/README.md`. Covers voice stealing, crossfades, playlists and saving volumes.
 - **Character controllers:** `Features/CharacterControllers/README.md`. Covers the controller's intent model, the input handler, the five movement profiles and writing a custom one.
+- **Combat:** `Features/Combat/README.md`. Covers hitboxes and hurtboxes, the team and self-hit rules, activations and rehits, and invulnerability windows.
 - **Loot tables:** `Features/LootTables/README.md`. Covers the entry hierarchy, `IsEligible`/`Resolve` overrides, and the depth and cycle limits.
 - **Procedural generation:** `Features/ProceduralGeneration/README.md`. Covers the two pass types, `[RequiresPasses]`, and threading.
 - **Health:** `Features/Health/README.md`. Covers the component, UI monitors, `MaxHealthProvider` and serialization.
