@@ -18,6 +18,8 @@ public partial class DemoLauncher : Control
         ("Dialogue", "res://Demos/Dialogue/Scenes/DialogueDemo.tscn"),
         ("Event Bus", "res://Demos/Events/Scenes/EventBusDemo.tscn"),
         ("Health", "res://Demos/Health/Scenes/HealthDemo.tscn"),
+        ("Interaction 2D", "res://Demos/Interaction/Scenes/InteractionDemo2D.tscn"),
+        ("Interaction 3D", "res://Demos/Interaction/Scenes/InteractionDemo3D.tscn"),
         ("Loot Tables", "res://Demos/LootTables/Scenes/LootTableDemo.tscn"),
         ("Persistence", "res://Demos/Persistence/Scenes/PersistenceDemo.tscn"),
         (
