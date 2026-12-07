@@ -7,16 +7,15 @@ using Ouranos.Foundry.Features.ProceduralGeneration.Nodes;
 namespace Ouranos.Foundry.Demos.Persistence;
 
 /// <summary>
-/// Saves the procedural world (its blueprint and painted tiles) and the player's position to
-/// one slot. Paint, roll a new world, save, quit, and start the demo again: it loads the save
-/// on start and shows the same state.
+/// The game scene. Saves the procedural world (its blueprint and painted tiles) and the
+/// player's position to one slot, with this scene's path in the metadata. Paint, roll a new
+/// world, save, go back to the menu and continue: the menu loads the slot and the
+/// <c>SaveManager</c> restores the saveables as this scene enters the tree. Nothing here
+/// restores them.
 /// </summary>
 public partial class PersistenceDemo : Node2D
 {
-    private const string Slot = "demo";
-
-    [Export]
-    public SaveManager? SaveManager { get; private set; }
+    private const string Slot = PersistenceMenu.Slot;
 
     [Export]
     public WorldGenerator? Generator { get; private set; }
@@ -37,31 +36,38 @@ public partial class PersistenceDemo : Node2D
     public Button? NewWorldButton { get; private set; }
 
     [Export]
-    public Button? DeleteButton { get; private set; }
+    public Button? MenuButton { get; private set; }
 
     [Export]
     public Button? QuitButton { get; private set; }
 
+    private SaveManager? _saves;
+
     public override void _Ready()
     {
-        if (SaveManager is null || Generator is null)
+        if (Generator is null)
         {
-            GD.PushError("PersistenceDemo: SaveManager and Generator must be assigned.");
+            GD.PushError("PersistenceDemo: Generator must be assigned.");
             return;
         }
 
-        // The generator lives in the instanced procgen demo scene, so register it in code
-        // instead of adding it to the "saveable" group there.
-        SaveManager.Register(Generator);
-        SaveManager.Saved += OnSaved;
-        SaveManager.Loaded += OnLoaded;
-        SaveManager.SaveFailed += OnFailed;
-        SaveManager.LoadFailed += OnFailed;
+        _saves = SaveManager.Find(GetTree());
+        if (_saves is null)
+        {
+            // Run on its own (F6): the menu owns the manager, so start there.
+            Callable.From(GoToMenu).CallDeferred();
+            return;
+        }
+
+        _saves.Saved += OnSaved;
+        _saves.Loaded += OnLoaded;
+        _saves.SaveFailed += OnFailed;
+        _saves.LoadFailed += OnFailed;
 
         Connect(SaveButton, SaveGame);
         Connect(LoadButton, LoadGame);
         Connect(NewWorldButton, NewWorld);
-        Connect(DeleteButton, DeleteSave);
+        Connect(MenuButton, GoToMenu);
         Connect(QuitButton, () => GetTree().Quit());
 
         // Open the console with ` (backtick).
@@ -71,39 +77,36 @@ public partial class PersistenceDemo : Node2D
         var generator = Generator;
         DebugWatches.Watch(this, "Seed", () => generator.WorldState.Seed);
 
-        if (SaveManager.HasSave(Slot))
-        {
-            LoadGame();
-        }
-        else
-        {
-            SetStatus($"No save yet. Seed {Generator.WorldState.Seed}.");
-        }
+        // The generator, a child, was restored before this ran.
+        SetStatus($"Seed {Generator.WorldState.Seed}.");
     }
 
     public override void _ExitTree()
     {
-        if (SaveManager is not null)
+        if (_saves is not null)
         {
-            SaveManager.Saved -= OnSaved;
-            SaveManager.Loaded -= OnLoaded;
-            SaveManager.SaveFailed -= OnFailed;
-            SaveManager.LoadFailed -= OnFailed;
-            if (Generator is not null)
-            {
-                SaveManager.Unregister(Generator);
-            }
+            _saves.Saved -= OnSaved;
+            _saves.Loaded -= OnLoaded;
+            _saves.SaveFailed -= OnFailed;
+            _saves.LoadFailed -= OnFailed;
         }
     }
 
     private void SaveGame()
     {
-        SaveManager?.Save(Slot, new() { ["seed"] = Generator?.WorldState.Seed ?? 0 });
+        _saves?.Save(
+            Slot,
+            new()
+            {
+                [PersistenceMenu.SceneKey] = SceneFilePath,
+                ["seed"] = Generator?.WorldState.Seed ?? 0,
+            }
+        );
     }
 
     private void LoadGame()
     {
-        SaveManager?.Load(Slot);
+        _saves?.Load(Slot);
     }
 
     private void NewWorld()
@@ -119,20 +122,19 @@ public partial class PersistenceDemo : Node2D
         SetStatus($"New world, seed {Generator.WorldState.Seed}. Not saved yet.");
     }
 
-    private void DeleteSave()
+    private void GoToMenu()
     {
-        var deleted = SaveManager?.DeleteSave(Slot) ?? false;
-        SetStatus(deleted ? "Save deleted." : "There is no save to delete.");
+        GetTree().ChangeSceneToFile(PersistenceMenu.MenuScene);
     }
 
     private void OnSaved(string slot)
     {
-        SetStatus($"Saved seed {Generator?.WorldState.Seed} to {SaveManager?.GetSlotPath(slot)}.");
+        SetStatus($"Saved seed {Generator?.WorldState.Seed} to {_saves?.GetSlotPath(slot)}.");
     }
 
     private void OnLoaded(string slot)
     {
-        var info = SaveManager?.GetSlotInfo(slot);
+        var info = _saves?.GetSlotInfo(slot);
         SetStatus(
             $"Loaded the save from {info?.SavedAt.ToLocalTime():g}, seed {Generator?.WorldState.Seed}."
         );

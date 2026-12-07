@@ -19,7 +19,7 @@ public partial class DemoLauncher : Control
         ("Event Bus", "res://Demos/Events/Scenes/EventBusDemo.tscn"),
         ("Health", "res://Demos/Health/Scenes/HealthDemo.tscn"),
         ("Loot Tables", "res://Demos/LootTables/Scenes/LootTableDemo.tscn"),
-        ("Persistence", "res://Demos/Persistence/Scenes/PersistenceDemo.tscn"),
+        ("Persistence", "res://Demos/Persistence/Scenes/PersistenceMenu.tscn"),
         (
             "Procedural Generation",
             "res://Demos/ProceduralGeneration/Scenes/ProceduralGeneration.tscn"

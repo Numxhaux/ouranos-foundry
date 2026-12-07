@@ -1,28 +1,24 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Demos/Persistence/Scripts/PersistenceDemo.cs" id="1_xns8g"]
-[ext_resource type="Script" path="res://addons/ouranos_foundry/Features/Persistence/Nodes/SaveManager.cs" id="2_c4o7h"]
 [ext_resource type="PackedScene" path="res://Demos/ProceduralGeneration/Scenes/ProceduralGeneration.tscn" id="3_qscsg"]
 [ext_resource type="Script" path="res://Demos/Persistence/Scripts/TilePainter.cs" id="4_gk37u"]
 [ext_resource type="Script" path="res://Demos/Persistence/Scripts/SavedPosition.cs" id="5_8s2s3"]
 
-[node name="PersistenceDemo" type="Node2D" unique_id=874965581 node_paths=PackedStringArray("SaveManager", "Generator", "Player", "StatusLabel", "SaveButton", "LoadButton", "NewWorldButton", "DeleteButton", "QuitButton")]
+[node name="PersistenceDemo" type="Node2D" unique_id=874965581 node_paths=PackedStringArray("Generator", "Player", "StatusLabel", "SaveButton", "LoadButton", "NewWorldButton", "MenuButton", "QuitButton")]
 script = ExtResource("1_xns8g")
-SaveManager = NodePath("SaveManager")
 Generator = NodePath("World/WorldGenerator")
 Player = NodePath("World/DemoPlayer")
 StatusLabel = NodePath("PersistenceHud/Panel/Status")
 SaveButton = NodePath("PersistenceHud/Panel/Buttons/SaveButton")
 LoadButton = NodePath("PersistenceHud/Panel/Buttons/LoadButton")
 NewWorldButton = NodePath("PersistenceHud/Panel/Buttons/NewWorldButton")
-DeleteButton = NodePath("PersistenceHud/Panel/Buttons/DeleteSaveButton")
+MenuButton = NodePath("PersistenceHud/Panel/Buttons/MenuButton")
 QuitButton = NodePath("PersistenceHud/Panel/Buttons/QuitButton")
 
-[node name="SaveManager" type="Node" parent="." unique_id=826408698]
-script = ExtResource("2_c4o7h")
-SaveDirectory = "user://saves/persistence_demo"
-
 [node name="World" type="Node2D" parent="." unique_id=196941994 instance=ExtResource("3_qscsg")]
+
+[node name="WorldGenerator" parent="World" index="0" groups=["saveable"]]
 
 [node name="TilePainter" type="Node2D" parent="." unique_id=200709902 node_paths=PackedStringArray("Generator")]
 script = ExtResource("4_gk37u")
@@ -45,7 +41,7 @@ grow_vertical = 0
 
 [node name="Hint" type="Label" parent="PersistenceHud/Panel" unique_id=2009040154]
 layout_mode = 2
-text = "Left mouse: paint · Right mouse: erase · Paint, save, quit, then run the demo again"
+text = "Left mouse: paint · Right mouse: erase · Paint, save, go to the menu, then continue"
 
 [node name="Status" type="Label" parent="PersistenceHud/Panel" unique_id=1222051171]
 layout_mode = 2
@@ -68,12 +64,14 @@ layout_mode = 2
 focus_mode = 0
 text = "New World"
 
-[node name="DeleteSaveButton" type="Button" parent="PersistenceHud/Panel/Buttons" unique_id=816578619]
+[node name="MenuButton" type="Button" parent="PersistenceHud/Panel/Buttons" unique_id=816578619]
 layout_mode = 2
 focus_mode = 0
-text = "Delete Save"
+text = "Menu"
 
 [node name="QuitButton" type="Button" parent="PersistenceHud/Panel/Buttons" unique_id=721645670]
 layout_mode = 2
 focus_mode = 0
 text = "Quit"
+
+[editable path="World"]
