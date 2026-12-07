@@ -9,6 +9,8 @@ public partial class DemoLauncher : Control
     [
         ("Abilities", "res://Demos/Abilities/Scenes/AbilitiesDemo.tscn"),
         ("Audio", "res://Demos/Audio/Scenes/AudioDemo.tscn"),
+        ("Camera 2D", "res://Demos/Camera/Scenes/CameraDemo2D.tscn"),
+        ("Camera 3D", "res://Demos/Camera/Scenes/CameraDemo3D.tscn"),
         (
             "Character Controllers",
             "res://Demos/CharacterControllers/Scenes/CharacterControllersDemo.tscn"
