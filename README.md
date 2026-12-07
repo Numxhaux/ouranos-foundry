@@ -21,6 +21,7 @@ Shared Godot C# library for building games. Features are self-contained vertical
 | [DebugTools](addons/ouranos_foundry/Features/DebugTools/README.md) | In-game console with typed commands, history and completion, shared toggles and a watch overlay |
 | [Dialogue](addons/ouranos_foundry/Features/Dialogue/README.md) | Branching dialogue in a Yarn-style script, with a runner, variables and conditions, and a typewriter dialogue box |
 | [Health](addons/ouranos_foundry/Features/Health/README.md) | Health component with HUD bar, hearts, floating and grouped UI monitors |
+| [Interaction](addons/ouranos_foundry/Features/Interaction/README.md) | Interactables, an interactor with focus by priority and distance, hold-to-use, and an input prompt, for 2D and 3D |
 | [LootTables](addons/ouranos_foundry/Features/LootTables/README.md) | Weighted, deterministic, nestable loot tables as Godot resources |
 | [Persistence](addons/ouranos_foundry/Features/Persistence/README.md) | Save slots for any `ISaveable`: atomic, versioned JSON files with migrations |
 | [ProceduralGeneration](addons/ouranos_foundry/Features/ProceduralGeneration/README.md) | Seeded world blueprint and on-demand chunk generation pipeline |
