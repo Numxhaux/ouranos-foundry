@@ -1,5 +1,5 @@
+using Godot;
 using Ouranos.Foundry.Features.Dialogue.Nodes;
-using Ouranos.Foundry.Features.Dialogue.Types;
 
 namespace Ouranos.Foundry.Tests.Features.Dialogue;
 
@@ -8,7 +8,7 @@ public partial class InventoryDialogueRunner : DialogueRunner
 {
     public int Gold { get; private set; } = 100;
 
-    protected override bool TryReadVariable(string name, out DialogueValue value)
+    protected override bool TryReadVariable(string name, out Variant value)
     {
         if (name == "gold")
         {
@@ -19,11 +19,11 @@ public partial class InventoryDialogueRunner : DialogueRunner
         return base.TryReadVariable(name, out value);
     }
 
-    protected override void WriteVariable(string name, DialogueValue value)
+    protected override void WriteVariable(string name, Variant value)
     {
         if (name == "gold")
         {
-            Gold = (int)value.AsNumber();
+            Gold = value.AsInt32();
             return;
         }
 

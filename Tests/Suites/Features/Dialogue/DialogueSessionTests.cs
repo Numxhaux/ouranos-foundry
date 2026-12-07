@@ -11,51 +11,49 @@ namespace Ouranos.Foundry.Tests.Features.Dialogue;
 [TestSuite]
 public class DialogueSessionTests
 {
-    private static DialogueSession CreateSession(string source, DialogueHost? host = null)
+    private static DialogueProgram Compile(string source)
     {
         var program = DialogueCompiler.Compile(source);
         program.Errors.ShouldBeEmpty();
-        return new DialogueSession(program, host ?? new DialogueHost());
+        return program;
+    }
+
+    private static DialogueSession Start(string source, DialogueSession? session = null)
+    {
+        session ??= new DialogueSession();
+        session.Start(Compile(source), "Start");
+        return session;
     }
 
     // Runs the dialogue to the end, picking choices by index in order, and records each step.
     private static List<string> Play(
         DialogueSession session,
+        string source,
         string node = "Start",
         params int[] picks
     )
     {
         var log = new List<string>();
         var pending = new Queue<int>(picks);
-        var step = session.Start(node);
-        while (step != DialogueStep.Ended)
+        for (session.Start(Compile(source), node); session.IsRunning; )
         {
-            switch (step)
+            if (session.CurrentLine is { } line)
             {
-                case DialogueStep.Line:
-                    var line = session.CurrentLine!;
-                    log.Add(line.Speaker.Length > 0 ? $"{line.Speaker}: {line.Text}" : line.Text);
-                    step = session.Continue();
-                    break;
-                case DialogueStep.Event:
-                    log.Add(
-                        $"<{session.CurrentEvent!.Name} {string.Join("|", session.CurrentEvent.Args)}>"
-                    );
-                    step = session.Continue();
-                    break;
-                default:
-                    log.Add(
-                        "["
-                            + string.Join(
-                                ", ",
-                                session.CurrentChoices.Select(choice =>
-                                    choice.IsAvailable ? choice.Text : $"({choice.Text})"
-                                )
-                            )
-                            + "]"
-                    );
-                    step = session.Choose(pending.Dequeue());
-                    break;
+                log.Add(line.Speaker.Length > 0 ? $"{line.Speaker}: {line.Text}" : line.Text);
+                session.Continue();
+            }
+            else if (session.CurrentEvent is { } raised)
+            {
+                log.Add($"<{raised.Name} {string.Join("|", raised.Args)}>");
+                session.Continue();
+            }
+            else
+            {
+                var choices = session.CurrentChoices.Select(choice =>
+                    choice.IsAvailable ? choice.Text : $"({choice.Text})"
+                );
+                log.Add($"[{string.Join(", ", choices)}]");
+                session.Choose(pending.Dequeue());
             }
         }
 
@@ -64,7 +62,12 @@ public class DialogueSessionTests
 
     private static List<string> Play(string source, params int[] picks)
     {
-        return Play(CreateSession(source), "Start", picks);
+        return Play(new DialogueSession(), source, "Start", picks);
+    }
+
+    private static DialogueSession With(string name, object value)
+    {
+        return new DialogueSession { Variables = { [name] = value } };
     }
 
     [TestCase]
@@ -81,10 +84,9 @@ public class DialogueSessionTests
     public void Start_ReadsTagsAndLineIds()
     {
         // Arrange
-        var session = CreateSession("Guard: Halt! #line:guard_halt #angry\nI'm \\#1.");
+        var session = Start("Guard: Halt! #line:guard_halt #angry\nI'm \\#1.");
 
         // Act
-        session.Start("Start");
         var first = session.CurrentLine!;
         session.Continue();
         var second = session.CurrentLine!;
@@ -101,16 +103,13 @@ public class DialogueSessionTests
     public void Start_Interpolates()
     {
         // Arrange
-        var host = new DialogueHost();
-        host.SetVariable("gold", 12);
-        host.SetVariable("name", "Ada");
+        var session = With("gold", 12);
+        session.Variables["name"] = "Ada";
 
         // Act
         var log = Play(
-            CreateSession(
-                "{$name} has {$gold} gold, {$gold * 2 + 0.5} doubled. \\{literal\\}",
-                host
-            )
+            session,
+            "{$name} has {$gold} gold, {$gold * 2 + 0.5} doubled. \\{literal\\}"
         );
 
         // Assert
@@ -152,13 +151,8 @@ public class DialogueSessionTests
     [TestCase]
     public void Choose_MarksOptionsWhoseConditionFailsUnavailable()
     {
-        // Arrange
-        var host = new DialogueHost();
-        host.SetVariable("gold", 5);
-        var session = CreateSession("-> Bribe <<if $gold >= 10>> #costly\n-> Leave", host);
-
         // Act
-        session.Start("Start");
+        var session = Start("-> Bribe <<if $gold >= 10>> #costly\n-> Leave", With("gold", 5));
 
         // Assert
         session
@@ -190,27 +184,26 @@ public class DialogueSessionTests
             <<else>>
                 Broke.
             <<endif>>
+            After.
             """;
 
         // Act
-        string Run(int gold)
-        {
-            var host = new DialogueHost();
-            host.SetVariable("gold", gold);
-            return Play(CreateSession(source, host)).Single();
-        }
+        var logs = new[] { 20, 5, 0 }.Select(gold => Play(With("gold", gold), source));
 
         // Assert
-        Run(20).ShouldBe("Rich.");
-        Run(5).ShouldBe("Some.");
-        Run(0).ShouldBe("Broke.");
+        logs.ShouldBe([
+            ["Rich.", "After."],
+            ["Some.", "After."],
+            ["Broke.", "After."],
+        ]);
     }
 
     [TestCase]
     public void Start_SupportsNestedIfsInsideOptions()
     {
         // Arrange
-        const string source = """
+        var session = Start(
+            """
             <<declare $met = false>>
             -> Talk
                 <<if $met>>
@@ -220,11 +213,10 @@ public class DialogueSessionTests
                     <<set $met to true>>
                 <<endif>>
             <<jump Start>>
-            """;
-        var session = CreateSession(source);
+            """
+        );
 
         // Act
-        session.Start("Start");
         session.Choose(0);
         var first = session.CurrentLine!.Text;
         session.Continue();
@@ -254,12 +246,11 @@ public class DialogueSessionTests
             Never.
             ===
             """;
-        var session = CreateSession(source);
         var nodes = new List<string>();
-        session.NodeStarted += nodes.Add;
+        var session = new DialogueSession { NodeStarted = nodes.Add };
 
         // Act
-        var log = Play(session);
+        var log = Play(session, source);
 
         // Assert
         log.ShouldBe(["One.", "Two."]);
@@ -281,33 +272,27 @@ public class DialogueSessionTests
             Other.
             ===
             """;
-        var host = new DialogueHost();
-        var session = CreateSession(source, host);
+        var session = new DialogueSession();
 
         // Act
-        var first = Play(session).Single();
-        var second = Play(session).Single();
-        Play(session, "Other");
+        var first = Play(session, source).Single();
+        var second = Play(session, source).Single();
+        Play(session, source, "Other");
 
         // Assert
         first.ShouldBe("false 0 false");
         second.ShouldBe("true 1 false");
-        host.VisitCounts.ShouldBe(new Dictionary<string, int> { ["Start"] = 2, ["Other"] = 1 });
+        session.Visits.ShouldBe(new Dictionary<string, int> { ["Start"] = 2, ["Other"] = 1 });
     }
 
     [TestCase]
     public void Declare_SetsOnlyVariablesWithoutAValue()
     {
-        // Arrange
-        var host = new DialogueHost();
-        host.SetVariable("gold", 3);
-        var session = CreateSession(
-            "<<declare $gold = 10>>\n<<declare $name = \"Bo\" as String>>\n{$gold} {$name}",
-            host
-        );
-
         // Act
-        var log = Play(session);
+        var log = Play(
+            With("gold", 3),
+            "<<declare $gold = 10>>\n<<declare $name = \"Bo\" as String>>\n{$gold} {$name}"
+        );
 
         // Assert
         log.ShouldBe(["3 Bo"]);
@@ -317,65 +302,66 @@ public class DialogueSessionTests
     public void Set_AssignsWithToOrEquals()
     {
         // Arrange
-        var host = new DialogueHost();
-        var session = CreateSession(
-            "<<set $a to 2>>\n<<set $b = $a * 3>>\n<<set $c to \"x\" + $b>>",
-            host
-        );
+        var session = new DialogueSession();
 
         // Act
-        Play(session);
+        Play(session, "<<set $a to 2>>\n<<set $b = $a * 3>>\n<<set $c to \"x\" + $b>>");
 
         // Assert
-        host.Variables["a"].ShouldBe((DialogueValue)2);
-        host.Variables["b"].ShouldBe((DialogueValue)6);
-        host.Variables["c"].ShouldBe((DialogueValue)"x6");
+        session.Variables.ShouldBe(
+            new Dictionary<string, object>
+            {
+                ["a"] = 2.0,
+                ["b"] = 6.0,
+                ["c"] = "x6",
+            }
+        );
     }
 
     [TestCase]
-    public void Set_WhenTheTypeChanges_ThrowsWithNodeAndLine()
+    public void Set_WhenTheTypeChanges_ThrowsWithTheLine()
     {
         // Arrange
-        var session = CreateSession("Hi.\n<<set $gold to 1>>\n<<set $gold to \"lots\">>");
-        session.Start("Start");
+        var session = Start("Hi.\n<<set $gold to 1>>\n<<set $gold to \"lots\">>");
 
         // Act
-        var error = Should.Throw<DialogueException>(() => session.Continue());
+        var error = Should.Throw<DialogueException>(session.Continue);
 
         // Assert
-        error
-            .ToString()
-            .ShouldBe(
-                "Start, line 3: $gold holds a number; it can't be set to the string \"lots\"."
-            );
+        error.Message.ShouldBe(
+            "dialogue:3: $gold holds the number 1; it can't be set to the string \"lots\"."
+        );
         session.IsRunning.ShouldBeFalse();
     }
 
     [TestCase]
-    public void Start_WhenAVariableIsUnset_ThrowsWithAHint()
+    public void Start_WithAScriptMistake_ThrowsWithAHint()
     {
         // Arrange
-        var session = CreateSession("You have {$gold}.");
+        var session = new DialogueSession();
+        session.RegisterFunction("one", (int value) => value);
 
         // Act
-        var error = Should.Throw<DialogueException>(() => session.Start("Start"));
+        string Fail(string source)
+        {
+            return Should.Throw<DialogueException>(() => Start(source, session)).Message;
+        }
 
         // Assert
-        error.Line.ShouldBe(1);
-        error.Message.ShouldContain("$gold has no value. Declare it with <<declare $gold");
+        Fail("You have {$gold}.")
+            .ShouldStartWith("dialogue:1: $gold has no value. Declare it with <<declare $gold");
+        Fail("{nope()}").ShouldContain("Unknown function 'nope'");
+        Fail("{one()}").ShouldEndWith("one() takes 1 arguments, not 0.");
+        Fail("{one(1.5)}").ShouldEndWith("one() needs a whole number, not 1.5.");
+        Fail("{visited()}").ShouldEndWith("visited() takes 1 arguments, not 0.");
+        Fail("title: Start\n---\n<<jump Start>>\n===").ShouldContain("endless");
     }
 
     [TestCase]
     public void Events_CarryInterpolatedArguments()
     {
-        // Arrange
-        var host = new DialogueHost();
-        host.SetVariable("n", 3);
-
         // Act
-        var log = Play(
-            CreateSession("<<shake 2 \"big boom\" {$n + 1}>>\n<<fade_out>>\nDone.", host)
-        );
+        var log = Play(With("n", 3), "<<shake 2 \"big boom\" {$n + 1}>>\n<<fade_out>>\nDone.");
 
         // Assert
         log.ShouldBe(["<shake 2|big boom|4>", "<fade_out >", "Done."]);
@@ -385,56 +371,28 @@ public class DialogueSessionTests
     public void Functions_AreCalledWithConvertedArguments()
     {
         // Arrange
-        var host = new DialogueHost();
-        host.RegisterFunction("has_item", (string id, int count = 1) => id == "key" && count <= 2);
-        host.RegisterFunction("double", (double value) => value * 2);
+        var session = new DialogueSession();
+        session.RegisterFunction("has_item", (string id, int count = 1) =>
+            id == "key" && count <= 2
+        );
+        session.RegisterFunction("double", (double value) => value * 2);
 
         // Act
-        var log = Play(
-            CreateSession("{has_item(\"key\")} {has_item(\"key\", 3)} {double(1.5)}", host)
-        );
+        var log = Play(session, "{has_item(\"key\")} {has_item(\"key\", 3)} {double(1.5)}");
 
         // Assert
         log.ShouldBe(["true false 3"]);
     }
 
     [TestCase]
-    public void Functions_WithTheWrongArgumentCount_Throw()
-    {
-        // Arrange
-        var host = new DialogueHost();
-        host.RegisterFunction("one", (int value) => value);
-        var session = CreateSession("{one()}", host);
-
-        // Act
-        var error = Should.Throw<DialogueException>(() => session.Start("Start"));
-
-        // Assert
-        error.Message.ShouldBe("one() takes 1 arguments, not 0.");
-    }
-
-    [TestCase]
-    public void Functions_WhenUnknown_Throw()
-    {
-        // Arrange
-        var session = CreateSession("{nope()}");
-
-        // Act
-        var error = Should.Throw<DialogueException>(() => session.Start("Start"));
-
-        // Assert
-        error.Message.ShouldContain("Unknown function 'nope'");
-    }
-
-    [TestCase]
     public void RegisterFunction_WithAnUnsupportedSignature_Throws()
     {
         // Arrange
-        var host = new DialogueHost();
+        var session = new DialogueSession();
 
         // Act & Assert
         Should.Throw<ArgumentException>(() =>
-            host.RegisterFunction("bad", (object value) => value)
+            session.RegisterFunction("bad", (object value) => value)
         );
     }
 
@@ -442,24 +400,19 @@ public class DialogueSessionTests
     public void Localize_ReplacesTheTextOfLinesAndOptions()
     {
         // Arrange
-        var host = new DialogueHost
-        {
-            Localizer = id =>
-                id switch
-                {
-                    "hi" => "Hallo {$name}!",
-                    "go" => "Gehen",
-                    _ => null,
-                },
-        };
-        host.SetVariable("name", "Ada");
+        var session = With("name", "Ada");
+        session.Localize = id =>
+            id switch
+            {
+                "hi" => "Hallo {$name}!",
+                "go" => "Gehen",
+                _ => null,
+            };
 
         // Act
         var log = Play(
-            CreateSession(
-                "Hello {$name}! #line:hi\nUntranslated. #line:other\n-> Go #line:go",
-                host
-            ),
+            session,
+            "Hello {$name}! #line:hi\nUntranslated. #line:other\n-> Go #line:go",
             "Start",
             0
         );
@@ -469,59 +422,42 @@ public class DialogueSessionTests
     }
 
     [TestCase]
-    public void Start_WithAnEndlessLoop_Throws()
-    {
-        // Arrange
-        var session = CreateSession("title: Start\n---\n<<jump Start>>\n===");
-
-        // Act & Assert
-        Should
-            .Throw<DialogueException>(() => session.Start("Start"))
-            .Message.ShouldContain("endless");
-    }
-
-    [TestCase]
     public void Start_WithErrorsOrAnUnknownNode_Throws()
     {
         // Arrange
-        var broken = new DialogueSession(
-            DialogueCompiler.Compile("<<jump Nowhere>>"),
-            new DialogueHost()
-        );
-        var session = CreateSession("Hi.");
+        var session = new DialogueSession();
 
         // Act & Assert
         Should
-            .Throw<ArgumentException>(() => broken.Start("Start"))
+            .Throw<ArgumentException>(() =>
+                session.Start(DialogueCompiler.Compile("<<jump Nowhere>>"), "Start")
+            )
             .Message.ShouldContain("no node called 'Nowhere'");
-        Should.Throw<ArgumentException>(() => session.Start("Missing"));
+        Should.Throw<ArgumentException>(() => session.Start(Compile("Hi."), "Missing"));
     }
 
     [TestCase]
-    public void Continue_AtTheWrongStep_Throws()
+    public void Continue_AtAChoice_Throws()
     {
         // Arrange
-        var session = CreateSession("-> A");
-        session.Start("Start");
+        var session = Start("-> A");
 
         // Act & Assert
-        Should.Throw<InvalidOperationException>(() => session.Continue());
+        Should.Throw<InvalidOperationException>(session.Continue);
     }
 
     [TestCase]
     public void Stop_EndsAndMarksTheNodeVisited()
     {
         // Arrange
-        var host = new DialogueHost();
-        var session = CreateSession("One.\nTwo.", host);
-        session.Start("Start");
+        var session = Start("One.\nTwo.");
 
         // Act
         session.Stop();
 
         // Assert
-        session.Step.ShouldBe(DialogueStep.Ended);
+        session.IsRunning.ShouldBeFalse();
         session.CurrentLine.ShouldBeNull();
-        host.GetVisitCount("Start").ShouldBe(1);
+        session.Visits["Start"].ShouldBe(1);
     }
 }

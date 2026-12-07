@@ -1,4 +1,3 @@
-using System;
 using GdUnit4;
 using Ouranos.Foundry.Features.Dialogue.Types;
 using Ouranos.Foundry.Features.Dialogue.Utils;
@@ -9,75 +8,80 @@ namespace Ouranos.Foundry.Tests.Features.Dialogue;
 [TestSuite]
 public class DialogueExpressionParserTests
 {
-    private static DialogueValue Evaluate(string expression, DialogueHost? host = null)
+    private static object Evaluate(string expression)
     {
-        host ??= new DialogueHost();
-        host.SetVariable("gold", 10);
-        host.SetVariable("name", "Ada");
-        host.SetVariable("brave", true);
-        return DialogueExpressionParser.Parse(expression)(host);
+        var session = new DialogueSession
+        {
+            Variables =
+            {
+                ["gold"] = 10,
+                ["name"] = "Ada",
+                ["brave"] = true,
+            },
+        };
+        return DialogueExpressionParser.Parse(expression)(session);
     }
 
     [TestCase]
     public void Parse_Literals_EvaluateToTheirValues()
     {
         // Assert
-        Evaluate("42").ShouldBe((DialogueValue)42);
-        Evaluate("2.5").ShouldBe((DialogueValue)2.5);
-        Evaluate("\"say \\\"hi\\\"\"").ShouldBe((DialogueValue)"say \"hi\"");
-        Evaluate("true").ShouldBe((DialogueValue)true);
-        Evaluate("false").ShouldBe((DialogueValue)false);
+        Evaluate("42").ShouldBe(42.0);
+        Evaluate("2.5").ShouldBe(2.5);
+        Evaluate("\"say \\\"hi\\\"\"").ShouldBe("say \"hi\"");
+        Evaluate("true").ShouldBe(true);
+        Evaluate("false").ShouldBe(false);
     }
 
     [TestCase]
     public void Parse_Arithmetic_FollowsPrecedence()
     {
         // Assert
-        Evaluate("1 + 2 * 3").ShouldBe((DialogueValue)7);
-        Evaluate("(1 + 2) * 3").ShouldBe((DialogueValue)9);
-        Evaluate("10 - 4 - 3").ShouldBe((DialogueValue)3);
-        Evaluate("-$gold + 7 % 4").ShouldBe((DialogueValue)(-7));
-        Evaluate("$gold / 4").ShouldBe((DialogueValue)2.5);
+        Evaluate("1 + 2 * 3").ShouldBe(7.0);
+        Evaluate("(1 + 2) * 3").ShouldBe(9.0);
+        Evaluate("10 - 4 - 3").ShouldBe(3.0);
+        Evaluate("-$gold + 7 % 4").ShouldBe(-7.0);
+        Evaluate("$gold / 4").ShouldBe(2.5);
     }
 
     [TestCase]
     public void Parse_Comparisons_AcceptSymbolsAndWords()
     {
         // Assert
-        Evaluate("$gold >= 10").ShouldBe((DialogueValue)true);
-        Evaluate("$gold gt 10").ShouldBe((DialogueValue)false);
-        Evaluate("$gold lte 10 and $gold < 11").ShouldBe((DialogueValue)true);
-        Evaluate("$name == \"Ada\"").ShouldBe((DialogueValue)true);
-        Evaluate("$name is \"Bo\"").ShouldBe((DialogueValue)false);
-        Evaluate("$name neq \"Bo\"").ShouldBe((DialogueValue)true);
-        Evaluate("$gold eq 10").ShouldBe((DialogueValue)true);
+        Evaluate("$gold >= 10").ShouldBe(true);
+        Evaluate("$gold gt 10").ShouldBe(false);
+        Evaluate("$gold lte 10 and $gold < 11").ShouldBe(true);
+        Evaluate("$name == \"Ada\"").ShouldBe(true);
+        Evaluate("$name is \"Bo\"").ShouldBe(false);
+        Evaluate("$name neq \"Bo\"").ShouldBe(true);
+        Evaluate("$gold eq 10").ShouldBe(true);
     }
 
     [TestCase]
     public void Parse_Logic_FollowsPrecedence()
     {
         // Assert
-        Evaluate("true or false and false").ShouldBe((DialogueValue)true);
-        Evaluate("not $brave or true").ShouldBe((DialogueValue)true);
-        Evaluate("!($brave || false)").ShouldBe((DialogueValue)false);
-        Evaluate("true xor true").ShouldBe((DialogueValue)false);
-        Evaluate("$gold > 5 && $brave").ShouldBe((DialogueValue)true);
+        Evaluate("true or false and false").ShouldBe(true);
+        Evaluate("not $brave or true").ShouldBe(true);
+        Evaluate("!($brave || false)").ShouldBe(false);
+        Evaluate("true xor true").ShouldBe(false);
+        Evaluate("$gold > 5 && $brave").ShouldBe(true);
     }
 
     [TestCase]
     public void Parse_And_ShortCircuits()
     {
         // Assert: the right side would throw for an unset variable.
-        Evaluate("false and $unset").ShouldBe((DialogueValue)false);
-        Evaluate("true or $unset").ShouldBe((DialogueValue)true);
+        Evaluate("false and $unset").ShouldBe(false);
+        Evaluate("true or $unset").ShouldBe(true);
     }
 
     [TestCase]
     public void Parse_Plus_ConcatenatesStrings()
     {
         // Assert
-        Evaluate("\"Hi \" + $name").ShouldBe((DialogueValue)"Hi Ada");
-        Evaluate("$name + $gold").ShouldBe((DialogueValue)"Ada10");
+        Evaluate("\"Hi \" + $name").ShouldBe("Hi Ada");
+        Evaluate("$name + $gold").ShouldBe("Ada10");
     }
 
     [TestCase]
@@ -112,25 +116,22 @@ public class DialogueExpressionParserTests
     {
         // Assert
         Should
-            .Throw<FormatException>(() => DialogueExpressionParser.Parse(""))
+            .Throw<DialogueException>(() => DialogueExpressionParser.Parse(""))
             .Message.ShouldBe("Expected an expression.");
         Should
-            .Throw<FormatException>(() => DialogueExpressionParser.Parse("(1 + 2"))
+            .Throw<DialogueException>(() => DialogueExpressionParser.Parse("(1 + 2"))
             .Message.ShouldBe("Expected ')' before the end.");
         Should
-            .Throw<FormatException>(() => DialogueExpressionParser.Parse("1 2"))
+            .Throw<DialogueException>(() => DialogueExpressionParser.Parse("1 2"))
             .Message.ShouldBe("Unexpected '2'.");
         Should
-            .Throw<FormatException>(() => DialogueExpressionParser.Parse("1 +"))
+            .Throw<DialogueException>(() => DialogueExpressionParser.Parse("1 +"))
             .Message.ShouldBe("The expression ends too early.");
         Should
-            .Throw<FormatException>(() => DialogueExpressionParser.Parse("\"open"))
+            .Throw<DialogueException>(() => DialogueExpressionParser.Parse("\"open"))
             .Message.ShouldBe("A string has no closing '\"'.");
         Should
-            .Throw<FormatException>(() => DialogueExpressionParser.Parse("1 @ 2"))
+            .Throw<DialogueException>(() => DialogueExpressionParser.Parse("1 @ 2"))
             .Message.ShouldBe("Unexpected character '@'.");
-        Should
-            .Throw<FormatException>(() => DialogueExpressionParser.Parse("visited()"))
-            .Message.ShouldBe("visited() takes one node name.");
     }
 }
