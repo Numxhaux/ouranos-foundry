@@ -144,7 +144,8 @@ public partial class HealthDemo : Control
         {
             _killButton.Pressed += () =>
             {
-                _playerHealth?.Damage(999f);
+                // Kill ignores invulnerability, unlike a big Damage call.
+                _playerHealth?.Kill();
                 Log("[Player] KILLED!");
                 UpdatePlayerInfo();
             };
@@ -154,27 +155,12 @@ public partial class HealthDemo : Control
         {
             _reviveButton.Pressed += () =>
             {
-                if (_playerHealth is null)
-                {
-                    return;
-                }
-
-                var healed = _playerHealth.Heal(50f);
-
-                if (healed > 0f)
-                {
-                    Log("[Player] Revived! +50 HP");
-                }
-                else if (_playerHealth.IsDead)
-                {
-                    Log(
-                        "[Player] Revive attempted, but AllowRevival is disabled in the inspector."
-                    );
-                }
-                else
-                {
-                    Log("[Player] Heal attempted, but already at full health.");
-                }
+                // Healing doesn't raise the dead (AllowRevival is off); Revive does.
+                Log(
+                    _playerHealth?.Revive(50f) == true
+                        ? "[Player] Revived with 50 HP"
+                        : "[Player] Revive attempted, but the player is alive."
+                );
 
                 UpdatePlayerInfo();
             };
@@ -294,9 +280,9 @@ public partial class HealthDemo : Control
             _playerHealth.HealthChanged += (current, max) =>
                 Log($"[Player] HealthChanged: {current}/{max}");
             _playerHealth.MaxHealthChanged += max => Log($"[Player] MaxHealthChanged: {max}");
-            _playerHealth.HealthDecreased += (amount, current, source) =>
+            _playerHealth.HealthDecreased += (amount, current, _, _) =>
                 Log($"[Player] HealthDecreased: -{amount} → {current}");
-            _playerHealth.HealthIncreased += (amount, current) =>
+            _playerHealth.HealthIncreased += (amount, current, _) =>
                 Log($"[Player] HealthIncreased: +{amount} → {current}");
             _playerHealth.HealthDepleted += () => Log("[Player] ☠️ HealthDepleted!");
             _playerHealth.HealthRestored += () => Log("[Player] 💚 HealthRestored!");
@@ -306,9 +292,9 @@ public partial class HealthDemo : Control
         {
             _enemy1Health.HealthChanged += (current, max) =>
                 Log($"[Goblin] HealthChanged: {current}/{max}");
-            _enemy1Health.HealthDecreased += (amount, current, source) =>
+            _enemy1Health.HealthDecreased += (amount, current, _, _) =>
                 Log($"[Goblin] HealthDecreased: -{amount} → {current}");
-            _enemy1Health.HealthIncreased += (amount, current) =>
+            _enemy1Health.HealthIncreased += (amount, current, _) =>
                 Log($"[Goblin] HealthIncreased: +{amount} → {current}");
             _enemy1Health.HealthDepleted += () => Log("[Goblin] ☠️ HealthDepleted!");
             _enemy1Health.HealthRestored += () => Log("[Goblin] 💚 HealthRestored!");
@@ -318,9 +304,9 @@ public partial class HealthDemo : Control
         {
             _enemy2Health.HealthChanged += (current, max) =>
                 Log($"[Orc] HealthChanged: {current}/{max}");
-            _enemy2Health.HealthDecreased += (amount, current, source) =>
+            _enemy2Health.HealthDecreased += (amount, current, _, _) =>
                 Log($"[Orc] HealthDecreased: -{amount} → {current}");
-            _enemy2Health.HealthIncreased += (amount, current) =>
+            _enemy2Health.HealthIncreased += (amount, current, _) =>
                 Log($"[Orc] HealthIncreased: +{amount} → {current}");
             _enemy2Health.HealthDepleted += () => Log("[Orc] ☠️ HealthDepleted!");
             _enemy2Health.HealthRestored += () => Log("[Orc] 💚 HealthRestored!");
