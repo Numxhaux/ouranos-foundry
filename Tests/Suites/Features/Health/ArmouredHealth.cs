@@ -1,4 +1,5 @@
 using Godot;
+using Ouranos.Foundry.Core.Resources;
 using Ouranos.Foundry.Features.Health.Nodes;
 
 namespace Ouranos.Foundry.Tests.Features.Health;
@@ -16,14 +17,25 @@ public partial class ArmouredHealth : HealthComponent
 
     public GodotObject? LastDamageSource { get; private set; }
 
-    public StringName? LastDamageType { get; private set; }
+    public static readonly DamageTypeDefinition Fire = new() { Id = "fire" };
 
-    protected override float ModifyDamage(float amount, GodotObject? source, StringName damageType)
+    public static readonly DamageTypeDefinition Poison = new() { Id = "poison" };
+
+    public int ModifyDamageCalls { get; private set; }
+
+    public DamageTypeDefinition? LastDamageType { get; private set; }
+
+    protected override float ModifyDamage(
+        float amount,
+        GodotObject? source,
+        DamageTypeDefinition? damageType
+    )
     {
+        ModifyDamageCalls++;
         LastDamageSource = source;
         LastDamageType = damageType;
 
-        if (damageType == "fire")
+        if (damageType == Fire)
         {
             amount *= 1f - FireResistance;
         }

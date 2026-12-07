@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using GdUnit4;
 using Godot;
+using Ouranos.Foundry.Core.Resources;
 using Ouranos.Foundry.Features.Health.Nodes;
 using Shouldly;
 
@@ -1029,20 +1030,22 @@ public class HealthComponentTests
     }
 
     [TestCase]
-    public void Damage_ForwardsDamageTypeToSignal_EmptyWhenOmitted()
+    public void Damage_ForwardsDamageTypeToSignal_NullWhenOmitted()
     {
         // Arrange
         var (root, component) = CreateComponent();
         component._Ready();
-        var types = new List<StringName>();
+        var types = new List<DamageTypeDefinition?>();
         component.HealthDecreased += (_, _, _, damageType) => types.Add(damageType);
 
         // Act
-        component.Damage(10f, damageType: "fire");
+        component.Damage(10f, damageType: ArmouredHealth.Fire);
         component.Damage(10f);
 
         // Assert
-        types.ShouldBe(["fire", ""]);
+        types.Count.ShouldBe(2);
+        types[0].ShouldBeSameAs(ArmouredHealth.Fire);
+        types[1].ShouldBeNull();
 
         root.Free();
     }
@@ -1057,7 +1060,7 @@ public class HealthComponentTests
         component.HealthDecreased += (amount, _, _, _) => decreased = amount;
 
         // Act
-        var dealt = component.Damage(40f, damageType: "fire");
+        var dealt = component.Damage(40f, damageType: ArmouredHealth.Fire);
 
         // Assert
         dealt.ShouldBe(20f);
@@ -1076,7 +1079,7 @@ public class HealthComponentTests
         var signals = Record(component);
 
         // Act
-        var dealt = component.Damage(40f, damageType: "fire");
+        var dealt = component.Damage(40f, damageType: ArmouredHealth.Fire);
 
         // Assert
         dealt.ShouldBe(0f);
@@ -1113,11 +1116,11 @@ public class HealthComponentTests
         root.AddChild(attacker);
 
         // Act
-        component.Damage(10f, attacker, "poison");
+        component.Damage(10f, attacker, ArmouredHealth.Poison);
 
         // Assert
         component.LastDamageSource.ShouldBe(attacker);
-        component.LastDamageType.ShouldBe((StringName)"poison");
+        component.LastDamageType.ShouldBeSameAs(ArmouredHealth.Poison);
 
         root.Free();
     }
@@ -1130,10 +1133,10 @@ public class HealthComponentTests
         component.SetInvulnerable(true);
 
         // Act
-        component.Damage(10f, damageType: "poison");
+        component.Damage(10f, damageType: ArmouredHealth.Poison);
 
         // Assert
-        component.LastDamageType.ShouldBeNull();
+        component.ModifyDamageCalls.ShouldBe(0);
 
         root.Free();
     }
