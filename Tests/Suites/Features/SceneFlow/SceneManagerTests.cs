@@ -263,6 +263,188 @@ public class SceneManagerTests
     }
 
     [TestCase]
+    public async Task ChangeScene_WithData_SetsSceneDataBeforeTheSceneEntersTheTree()
+    {
+        // Arrange
+        var (manager, container, _) = CreateInTree();
+        var seenOnEntering = "";
+        container.ChildEnteredTree += _ => seenOnEntering = manager.SceneData["spawn"].AsString();
+
+        // Act
+        manager.ChangeScene(SaveNode("ManagerDataTarget"), data: new() { ["spawn"] = "B" });
+        await TestWait.Until(() => !manager.IsChanging);
+
+        // Assert
+        seenOnEntering.ShouldBe("B");
+
+        FreeAll(manager, container);
+    }
+
+    [TestCase]
+    public async Task ChangeScene_WithoutData_EmptiesSceneData()
+    {
+        // Arrange
+        var (manager, container, _) = CreateInTree();
+        manager.ChangeScene(SaveNode("ManagerDataFirst"), data: new() { ["spawn"] = "B" });
+        await TestWait.Until(() => !manager.IsChanging);
+
+        // Act
+        manager.ChangeScene(SaveNode("ManagerDataSecond"));
+        await TestWait.Until(() => !manager.IsChanging);
+
+        // Assert
+        manager.SceneData.Count.ShouldBe(0);
+
+        FreeAll(manager, container);
+    }
+
+    [TestCase]
+    public async Task ChangeScene_WhenItFails_KeepsSceneData()
+    {
+        // Arrange
+        var (manager, container, _) = CreateInTree();
+        manager.ChangeScene(SaveNode("ManagerDataKept"), data: new() { ["spawn"] = "B" });
+        await TestWait.Until(() => !manager.IsChanging);
+        const string path = "user://scene_flow_tests/data_not_a_scene.tres";
+        ResourceSaver.Save(new Gradient(), path).ShouldBe(Error.Ok);
+
+        // Act
+        manager.ChangeScene(path, data: new() { ["spawn"] = "C" });
+        await TestWait.Until(() => !manager.IsChanging);
+
+        // Assert
+        manager.SceneData["spawn"].AsString().ShouldBe("B");
+
+        FreeAll(manager, container);
+    }
+
+    [TestCase]
+    public async Task ReloadCurrentScene_KeepsSceneData()
+    {
+        // Arrange
+        var (manager, container, _) = CreateInTree();
+        manager.ChangeScene(SaveNode("ManagerDataReload"), data: new() { ["spawn"] = "B" });
+        await TestWait.Until(() => !manager.IsChanging);
+
+        // Act
+        manager.ReloadCurrentScene();
+        await TestWait.Until(() => !manager.IsChanging);
+
+        // Assert
+        manager.SceneData["spawn"].AsString().ShouldBe("B");
+
+        FreeAll(manager, container);
+    }
+
+    [TestCase]
+    public async Task HoldReveal_KeepsTheSceneCoveredUntilReleased()
+    {
+        // Arrange
+        var (manager, container, log) = CreateInTree();
+        var held = false;
+        container.ChildEnteredTree += _ => held = manager.HoldReveal();
+        var path = SaveNode("ManagerHeldTarget");
+
+        // Act
+        manager.ChangeScene(path);
+        await TestWait.Until(() => log.Contains($"Changed({path})"));
+        await NextFrames(5);
+        var changingWhileHeld = manager.IsChanging;
+        var coveredWhileHeld = ((FadeTransition)manager.Transition).IsCovering;
+        manager.ReleaseReveal();
+        await TestWait.Until(() => !manager.IsChanging);
+
+        // Assert
+        held.ShouldBeTrue();
+        changingWhileHeld.ShouldBeTrue();
+        coveredWhileHeld.ShouldBeTrue();
+        ((FadeTransition)manager.Transition).IsCovering.ShouldBeFalse();
+        log.ShouldBe([$"Started({path})", $"Changed({path})", $"Finished({path})"]);
+
+        FreeAll(manager, container);
+    }
+
+    [TestCase]
+    public async Task HoldReveal_WhenTheSceneIsFreedWithoutReleasing_StillEnds()
+    {
+        // Arrange
+        var (manager, container, log) = CreateInTree();
+        manager.SceneChanged += _ => manager.HoldReveal();
+        var path = SaveNode("ManagerHeldThenFreed");
+        manager.ChangeScene(path);
+        await TestWait.Until(() => log.Contains($"Changed({path})"));
+
+        // Act
+        manager.CurrentScene!.Free();
+        await TestWait.Until(() => !manager.IsChanging);
+
+        // Assert
+        log.ShouldBe([$"Started({path})", $"Changed({path})", $"Finished({path})"]);
+
+        FreeAll(manager, container);
+    }
+
+    [TestCase]
+    public async Task HoldReveal_AfterTheReveal_ReturnsFalseAndDoesNotHoldTheNextChange()
+    {
+        // Arrange
+        var (manager, container, _) = CreateInTree();
+        manager.ChangeScene(SaveNode("ManagerLateHoldFirst"));
+        await TestWait.Until(() => !manager.IsChanging);
+
+        // Act
+        var held = manager.HoldReveal();
+        manager.ChangeScene(SaveNode("ManagerLateHoldSecond"));
+        await TestWait.Until(() => !manager.IsChanging);
+
+        // Assert
+        held.ShouldBeFalse();
+        manager.CurrentScene!.Name.ToString().ShouldBe("ManagerLateHoldSecond");
+
+        FreeAll(manager, container);
+    }
+
+    [TestCase]
+    public async Task HoldReveal_WithALoadingScreen_KeepsItUntilReleased()
+    {
+        // Arrange
+        var (manager, container, log) = CreateInTree();
+        var screenScene = new PackedScene();
+        var screenRoot = new LoadingScreen { Name = "Loading" };
+        screenScene.Pack(screenRoot);
+        screenRoot.Free();
+        manager
+            .With(SceneManager.PropertyName.LoadingScreen, screenScene)
+            .With(SceneManager.PropertyName.LoadingScreenDelay, 0f)
+            .With(SceneManager.PropertyName.MinimumLoadingScreenTime, 0f);
+        manager.SceneChanged += _ => manager.HoldReveal();
+        var path = SaveNode("ManagerHeldLoadingTarget");
+
+        // Act
+        manager.ChangeScene(path);
+        await TestWait.Until(() => log.Contains($"Changed({path})"));
+        await NextFrames(5);
+        var shownWhileHeld = manager.GetNodeOrNull("LoadingScreenLayer") is not null;
+        manager.ReleaseReveal();
+        await TestWait.Until(() => !manager.IsChanging);
+        await NextFrames(1);
+
+        // Assert
+        shownWhileHeld.ShouldBeTrue();
+        manager.GetNodeOrNull("LoadingScreenLayer").ShouldBeNull();
+
+        FreeAll(manager, container);
+    }
+
+    private static async Task NextFrames(int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            await MainTree.ToSignal(MainTree, SceneTree.SignalName.ProcessFrame);
+        }
+    }
+
+    [TestCase]
     public void Transition_WithoutAChild_CreatesAFade()
     {
         // Arrange
