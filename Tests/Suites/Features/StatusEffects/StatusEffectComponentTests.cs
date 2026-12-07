@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using GdUnit4;
 using Godot;
+using Ouranos.Foundry.Core.Types;
 using Ouranos.Foundry.Features.StatusEffects.Nodes;
 using Ouranos.Foundry.Features.StatusEffects.Resources;
 using Ouranos.Foundry.Features.StatusEffects.Types;
@@ -13,7 +14,7 @@ namespace Ouranos.Foundry.Tests.Features.StatusEffects;
 public class StatusEffectComponentTests
 {
     private static (StatusEffectComponent component, List<string> log) CreateComponent(
-        StatusEffectUpdateMode updateMode = StatusEffectUpdateMode.Manual
+        UpdateMode updateMode = UpdateMode.Manual
     )
     {
         var log = new List<string>();
@@ -595,7 +596,7 @@ public class StatusEffectComponentTests
     public void Process_WhenUpdateModeIsProcess_AdvancesByDelta()
     {
         // Arrange
-        var (component, _) = CreateComponent(StatusEffectUpdateMode.Process);
+        var (component, _) = CreateComponent(UpdateMode.Process);
         var effect = component.ApplyEffect(MakeEffect(duration: 10f))!;
 
         // Act
@@ -612,7 +613,7 @@ public class StatusEffectComponentTests
     public void PhysicsProcess_WhenUpdateModeIsPhysics_AdvancesByDelta()
     {
         // Arrange
-        var (component, _) = CreateComponent(StatusEffectUpdateMode.Physics);
+        var (component, _) = CreateComponent(UpdateMode.Physics);
         var effect = component.ApplyEffect(MakeEffect(duration: 10f))!;
 
         // Act
@@ -629,7 +630,7 @@ public class StatusEffectComponentTests
     public void Process_WhenUpdateModeIsManual_DoesNotAdvance()
     {
         // Arrange
-        var (component, _) = CreateComponent(StatusEffectUpdateMode.Manual);
+        var (component, _) = CreateComponent(UpdateMode.Manual);
         var effect = component.ApplyEffect(MakeEffect(duration: 10f))!;
 
         // Act
