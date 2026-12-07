@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using GdUnit4;
 using Godot;
+using Ouranos.Foundry.Core.Resources;
 using Ouranos.Foundry.Features.Combat.Nodes;
 using Ouranos.Foundry.Features.Combat.Resources;
 using Shouldly;
@@ -86,9 +87,10 @@ public partial class Hitbox2DTests
     public void TryHit_WhenItLands_DeliversTheSamePayloadToBothSides()
     {
         // Arrange
+        var fire = new DamageTypeDefinition { Id = "fire" };
         var hitbox = CreateHitbox()
             .With(Hitbox2D.PropertyName.Damage, 7f)
-            .With(Hitbox2D.PropertyName.DamageType, "fire");
+            .With(Hitbox2D.PropertyName.DamageType, fire);
         var hurtbox = CreateHurtbox();
         HitData? landed = null;
         HitData? received = null;
@@ -103,7 +105,7 @@ public partial class Hitbox2DTests
         received.ShouldNotBeNull();
         landed.ShouldBe(received);
         received.Amount.ShouldBe(7f);
-        received.DamageType.ShouldBe((StringName)"fire");
+        received.DamageType.ShouldBeSameAs(fire);
         received.Hitbox.ShouldBe(hitbox);
         received.Hurtbox.ShouldBe(hurtbox);
 
@@ -583,7 +585,7 @@ public partial class Hitbox2DTests
         // Assert
         received.ShouldNotBeNull();
         received.Amount.ShouldBe(20f);
-        received.DamageType.ShouldBe((StringName)"critical");
+        received.DamageType.ShouldBeSameAs(CriticalHitbox.Critical);
 
         hitbox.Free();
         hurtbox.Free();
@@ -621,11 +623,13 @@ public partial class Hitbox2DTests
 
     private partial class CriticalHitbox : Hitbox2D
     {
+        public static readonly DamageTypeDefinition Critical = new() { Id = "critical" };
+
         protected override HitData CreateHit(Hurtbox2D hurtbox)
         {
             var hit = base.CreateHit(hurtbox);
             hit.Amount *= 2;
-            hit.DamageType = "critical";
+            hit.DamageType = Critical;
             return hit;
         }
     }

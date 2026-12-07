@@ -1,5 +1,6 @@
 using GdUnit4;
 using Godot;
+using Ouranos.Foundry.Core.Resources;
 using Ouranos.Foundry.Features.Combat.Nodes;
 using Ouranos.Foundry.Features.Combat.Resources;
 using Shouldly;
@@ -37,9 +38,10 @@ public partial class Hitbox3DTests
     public void TryHit_WhenItLands_DeliversTheSamePayloadToBothSides()
     {
         // Arrange
+        var fire = new DamageTypeDefinition { Id = "fire" };
         var hitbox = CreateHitbox()
             .With(Hitbox3D.PropertyName.Damage, 7f)
-            .With(Hitbox3D.PropertyName.DamageType, "fire");
+            .With(Hitbox3D.PropertyName.DamageType, fire);
         var owner = new Node();
         owner.AddChild(hitbox);
         hitbox.Owner = owner;
@@ -57,7 +59,7 @@ public partial class Hitbox3DTests
         received.ShouldNotBeNull();
         landed.ShouldBe(received);
         received.Amount.ShouldBe(7f);
-        received.DamageType.ShouldBe((StringName)"fire");
+        received.DamageType.ShouldBeSameAs(fire);
         received.Source.ShouldBe(owner);
         received.Hitbox.ShouldBe(hitbox);
         received.Hurtbox.ShouldBe(hurtbox);
