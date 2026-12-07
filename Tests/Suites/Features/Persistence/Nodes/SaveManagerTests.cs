@@ -515,6 +515,29 @@ public class SaveManagerTests
     }
 
     [TestCase]
+    public void Capture_WhenTheSaveableLeavesAndReturns_RestoresTheCapturedStateWithoutAFile()
+    {
+        // Arrange
+        var (root, manager, directory) = CreateManager();
+        var saveable = AddSaveable(root, "Chest", "chest");
+        saveable.Count = 3;
+
+        // Act
+        var captured = manager.Capture();
+        saveable.Free();
+        var returned = AddSaveable(root, "Chest", "chest");
+        var restored = manager.Restore(returned);
+
+        // Assert
+        captured.ShouldBeTrue();
+        restored.ShouldBeTrue();
+        returned.Count.ShouldBe(3);
+        manager.HasSave(Slot).ShouldBeFalse();
+
+        Cleanup(root, directory);
+    }
+
+    [TestCase]
     public void Forget_WithAHeldEntry_DropsItFromLaterSaves()
     {
         // Arrange
