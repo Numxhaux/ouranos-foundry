@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
 using Ouranos.Foundry.Features.Interaction.Nodes;
+using Ouranos.Foundry.Features.Interaction.Types;
 using Shouldly;
 
 namespace Ouranos.Foundry.Tests.Features.Interaction;
@@ -218,5 +219,25 @@ public partial class Interactor2DTests
         {
             return !Locked;
         }
+    }
+
+    [TestCase]
+    public void BeginInteract_WhenTheFocusWasFreed_ReturnsFalse()
+    {
+        // Arrange
+        var interactor = new Node();
+        var pickup = new Interactable2D();
+        var tracker = new InteractionTracker(interactor);
+        tracker.Update([(pickup, 0f)]);
+
+        // Act
+        pickup.Free();
+        var began = tracker.Begin();
+
+        // Assert
+        tracker.Focused.ShouldBeNull();
+        began.ShouldBeFalse();
+
+        interactor.Free();
     }
 }
