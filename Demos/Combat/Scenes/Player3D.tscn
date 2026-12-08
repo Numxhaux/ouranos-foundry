@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://addons/ouranos_foundry/Features/Health/Nodes/HealthComponent.cs" id="4_health"]
 [ext_resource type="Script" path="res://addons/ouranos_foundry/Features/Health/Nodes/FloatingHealthBar3D.cs" id="5_bar"]
 [ext_resource type="Script" path="res://Demos/Combat/Scripts/Fighter.cs" id="6_fighter"]
+[ext_resource type="PackedScene" path="res://Demos/Combat/Scenes/Projectile3D.tscn" id="7_projectile"]
 
 [sub_resource type="StandardMaterial3D" id="material_body"]
 albedo_color = Color(0.3, 0.7, 1, 1)
@@ -26,6 +27,7 @@ script = ExtResource("1_player")
 Aim = NodePath("Aim")
 Sword = NodePath("Aim/Sword")
 SwingVisual = NodePath("Aim/Sword/Swing")
+ProjectileScene = ExtResource("7_projectile")
 
 [node name="Visual" type="MeshInstance3D" parent="."]
 mesh = SubResource("mesh_body")

@@ -22,6 +22,16 @@ size = Vector3(2, 0.1, 2)
 [sub_resource type="BoxShape3D" id="shape_hazard"]
 size = Vector3(2, 1, 2)
 
+[sub_resource type="StandardMaterial3D" id="material_wall"]
+albedo_color = Color(0.5, 0.5, 0.55, 1)
+
+[sub_resource type="BoxMesh" id="mesh_wall"]
+material = SubResource("material_wall")
+size = Vector3(0.5, 1.5, 3)
+
+[sub_resource type="BoxShape3D" id="shape_wall"]
+size = Vector3(0.5, 1.5, 3)
+
 [node name="CombatDemo3D" type="Node3D"]
 
 [node name="Camera" type="Camera3D" parent="."]
@@ -48,6 +58,15 @@ shape = SubResource("shape_hazard")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.45, 0)
 mesh = SubResource("mesh_hazard")
 
+[node name="Wall" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, -4)
+
+[node name="Shape" type="CollisionShape3D" parent="Wall"]
+shape = SubResource("shape_wall")
+
+[node name="Visual" type="MeshInstance3D" parent="Wall"]
+mesh = SubResource("mesh_wall")
+
 [node name="Player" parent="." instance=ExtResource("1_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0.5, 0)
 
@@ -63,7 +82,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0.5, 3.5)
 offset_left = 16.0
 offset_top = 16.0
 offset_right = 700.0
-offset_bottom = 92.0
-text = "Arrow keys: move · Enter/Space: swing
+offset_bottom = 118.0
+text = "Arrow keys: move · Enter/Space: swing · F: fire
 Blue (team \"player\") and red (team \"enemy\") only hit each other.
-The purple hazard has no team, so it hits everyone standing in it."
+The purple hazard has no team, so it hits everyone standing in it.
+A bolt pierces one enemy and stops in the next, at the grey wall or at the end of its range."
