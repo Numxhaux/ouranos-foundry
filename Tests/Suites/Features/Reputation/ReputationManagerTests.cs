@@ -185,6 +185,25 @@ public class ReputationManagerTests
     }
 
     [TestCase]
+    public void Load_WithEmptyData_ClearsChangesAndPins()
+    {
+        // Arrange
+        var manager = CreateManager();
+        var untouched = manager.GetStanding("mira");
+        manager.Change("mira", 12f);
+        manager.Pin("tobin", 30f);
+
+        // Act
+        ((ISaveable)manager).Load([]);
+
+        // Assert
+        manager.GetStanding("mira").ShouldBe(untouched);
+        manager.IsPinned("tobin").ShouldBeFalse();
+
+        manager.Free();
+    }
+
+    [TestCase]
     public void SaveThenLoad_OnAFreshManager_RestoresStandingsAndPins()
     {
         // Arrange
