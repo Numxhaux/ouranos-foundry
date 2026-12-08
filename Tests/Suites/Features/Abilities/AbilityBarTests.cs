@@ -191,6 +191,36 @@ public class AbilityBarTests
     }
 
     [TestCase]
+    public void ButtonHeld_WhenTheAbilityIsCharged_ChargesItAndShowsTheCharge()
+    {
+        // Arrange
+        var (root, component, bar) = CreateBar();
+        bar._Ready();
+        var definition = MakeAbility();
+        definition.MaxChargeTime = 2;
+        var ability = component.Grant(definition)!;
+        var entry = bar.GetChild<Button>(0);
+        var charge = entry.GetNode<Control>("Charge");
+
+        // Act
+        entry.EmitSignal(BaseButton.SignalName.ButtonDown);
+        component.Advance(0.5);
+        bar._Process(0);
+        var visibleWhileHeld = charge.Visible;
+        var widthWhileHeld = charge.AnchorRight;
+        entry.EmitSignal(BaseButton.SignalName.ButtonUp);
+        bar._Process(0);
+
+        // Assert
+        visibleWhileHeld.ShouldBeTrue();
+        widthWhileHeld.ShouldBe(0.25f);
+        charge.Visible.ShouldBeFalse();
+        ability.IsReady.ShouldBeFalse();
+
+        root.Free();
+    }
+
+    [TestCase]
     public void Process_WhileOnCooldown_DisablesTheButtonAndShowsSweepAndCountdown()
     {
         // Arrange

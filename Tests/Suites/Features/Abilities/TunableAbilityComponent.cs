@@ -18,9 +18,9 @@ public partial class TunableAbilityComponent : AbilityComponent
 
     public float? Pool { get; set; }
 
-    protected override float GetCost(AbilityInstance ability)
+    protected override float GetCost(AbilityInstance ability, float charge)
     {
-        return base.GetCost(ability) * CostMultiplier;
+        return base.GetCost(ability, charge) * CostMultiplier;
     }
 
     protected override double GetCooldown(AbilityInstance ability)
