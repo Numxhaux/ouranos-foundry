@@ -468,6 +468,28 @@ public class AbilityChargeTests
         component.Free();
     }
 
+    [TestCase]
+    public void Drained_WhenNothingCanBePaid_CancelsInsteadOfActivatingForFree()
+    {
+        // Arrange
+        var (component, _, pool, log) = CreateComponent(
+            ChargeCostMode.Drained,
+            cost: 10f,
+            maxChargeTime: 0,
+            pool: 0f
+        );
+        component.BeginCharge("jump");
+
+        // Act
+        component.Advance(1);
+
+        // Assert
+        pool[0].ShouldBe(0f);
+        log.ShouldBe(["ChargeStarted(jump)", "ChargeCancelled(jump)"]);
+
+        component.Free();
+    }
+
     // ---- Instant activation ----
 
     [TestCase]
