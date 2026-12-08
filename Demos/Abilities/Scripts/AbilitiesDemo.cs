@@ -17,6 +17,10 @@ public partial class AbilitiesDemo : Control
     private const float MaxMana = 100f;
     private const float ManaPerSecond = 6f;
     private const float AutoAttackDamage = 5f;
+    private const float BeamDamagePerSecond = 30f;
+
+    // Where the jumper stands in its area, which is also how high a full charge takes it.
+    private const float JumperGroundY = 86f;
 
     [Export]
     public HealthComponent? Health { get; private set; }
@@ -48,6 +52,9 @@ public partial class AbilitiesDemo : Control
     [Export]
     public RichTextLabel? EventLog { get; private set; }
 
+    [Export]
+    public Control? Jumper { get; private set; }
+
     private float _mana = MaxMana;
 
     public override void _Ready()
@@ -68,6 +75,8 @@ public partial class AbilitiesDemo : Control
         Abilities.AbilityActivated += OnAbilityActivated;
         Abilities.ActivationFailed += OnActivationFailed;
         Abilities.AbilityReady += OnAbilityReady;
+        Abilities.ChargeStarted += OnChargeStarted;
+        Abilities.ChargeCancelled += OnChargeCancelled;
         DummyHealth.HealthChanged += OnDummyHealthChanged;
         DummyHealth.HealthDepleted += OnDummyDepleted;
         OnDummyHealthChanged(DummyHealth.CurrentHealth, DummyHealth.MaxHealth);
@@ -96,6 +105,8 @@ public partial class AbilitiesDemo : Control
             Abilities.AbilityActivated -= OnAbilityActivated;
             Abilities.ActivationFailed -= OnActivationFailed;
             Abilities.AbilityReady -= OnAbilityReady;
+            Abilities.ChargeStarted -= OnChargeStarted;
+            Abilities.ChargeCancelled -= OnChargeCancelled;
         }
 
         if (DummyHealth is not null)
@@ -117,14 +128,21 @@ public partial class AbilitiesDemo : Control
         ManaBar?.Value = _mana;
         ManaLabel?.Text = $"Mana {_mana:F0} / {MaxMana:F0}";
         AutoAttackBar?.Value = AutoAttack?.Progress ?? 0;
+
+        // The beam's effect lasts as long as it's held; the component drains its cost.
+        if (Abilities?.GetAbility("beam") is { IsCharging: true })
+        {
+            DummyHealth?.Damage(BeamDamagePerSecond * (float)delta);
+        }
     }
 
     public override void _UnhandledKeyInput(InputEvent @event)
     {
-        // The number keys activate the abilities in bar order.
+        // The number keys activate the abilities in bar order. Charged ones are held
+        // while the key is.
         if (
             Abilities is null
-            || @event is not InputEventKey { Pressed: true, Echo: false } key
+            || @event is not InputEventKey { Echo: false } key
             || key.Keycode < Key.Key1
             || key.Keycode > Key.Key9
         )
@@ -134,9 +152,23 @@ public partial class AbilitiesDemo : Control
 
         var abilities = Abilities.GetAbilities();
         var index = (int)(key.Keycode - Key.Key1);
-        if (index < abilities.Length)
+        if (index >= abilities.Length)
         {
-            Abilities.Activate(abilities[index].Id);
+            return;
+        }
+
+        var ability = abilities[index];
+        if (!key.Pressed)
+        {
+            Abilities.ReleaseCharge(ability.Id);
+        }
+        else if (ability.Definition.IsCharged)
+        {
+            Abilities.BeginCharge(ability.Id);
+        }
+        else
+        {
+            Abilities.Activate(ability.Id);
         }
     }
 
@@ -181,6 +213,17 @@ public partial class AbilitiesDemo : Control
             case "blood_pact":
                 _mana = Math.Min(_mana + 50f, MaxMana);
                 break;
+            case "leap":
+                // The charge is still set here, and the cost was scaled by it.
+                Jump(JumperGroundY * ability.Charge);
+                Log(
+                    $"Jumped at {ability.Charge:P0} charge for "
+                        + $"{ability.Definition.Cost * ability.Charge:F0} mana."
+                );
+                break;
+            case "beam":
+                Log($"Held for {ability.ChargeTime:F1}s.");
+                break;
         }
     }
 
@@ -192,6 +235,34 @@ public partial class AbilitiesDemo : Control
     private void OnAbilityReady(AbilityInstance ability)
     {
         Log($"{ability.Definition.DisplayName} is ready.");
+    }
+
+    private void OnChargeStarted(AbilityInstance ability)
+    {
+        Log($"Holding {ability.Definition.DisplayName}...");
+    }
+
+    private void OnChargeCancelled(AbilityInstance ability)
+    {
+        Log($"{ability.Definition.DisplayName} was let go too early.");
+    }
+
+    private void Jump(float height)
+    {
+        if (Jumper is null)
+        {
+            return;
+        }
+
+        var tween = CreateTween();
+        tween
+            .TweenProperty(Jumper, "position:y", JumperGroundY - height, 0.25)
+            .SetTrans(Tween.TransitionType.Quad)
+            .SetEase(Tween.EaseType.Out);
+        tween
+            .TweenProperty(Jumper, "position:y", JumperGroundY, 0.25)
+            .SetTrans(Tween.TransitionType.Quad)
+            .SetEase(Tween.EaseType.In);
     }
 
     private void OnAutoAttackReady()

@@ -11,8 +11,10 @@
 [ext_resource type="Resource" path="res://Demos/Abilities/Resources/spark.tres" id="9_spark"]
 [ext_resource type="Resource" path="res://Demos/Abilities/Resources/second_wind.tres" id="10_second_wind"]
 [ext_resource type="Resource" path="res://Demos/Abilities/Resources/blood_pact.tres" id="11_blood_pact"]
+[ext_resource type="Resource" path="res://Demos/Abilities/Resources/leap.tres" id="12_leap"]
+[ext_resource type="Resource" path="res://Demos/Abilities/Resources/beam.tres" id="13_beam"]
 
-[node name="AbilitiesDemo" type="Control" node_paths=PackedStringArray("Health", "Abilities", "DummyHealth", "AutoAttack", "ManaLabel", "ManaBar", "DummyLabel", "AutoAttackBar", "ActionButtons", "EventLog")]
+[node name="AbilitiesDemo" type="Control" node_paths=PackedStringArray("Health", "Abilities", "DummyHealth", "AutoAttack", "ManaLabel", "ManaBar", "DummyLabel", "AutoAttackBar", "ActionButtons", "EventLog", "Jumper")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -30,6 +32,7 @@ DummyLabel = NodePath("Layout/Dummy/DummyLabel")
 AutoAttackBar = NodePath("Layout/Dummy/AutoAttackBar")
 ActionButtons = NodePath("Layout/ActionButtons")
 EventLog = NodePath("Layout/EventLog")
+Jumper = NodePath("Layout/JumpArea/Jumper")
 
 [node name="Player" type="Node" parent="."]
 
@@ -39,7 +42,7 @@ StartingHealth = 70.0
 
 [node name="Abilities" type="Node" parent="Player"]
 script = ExtResource("3_abilities")
-Abilities = [ExtResource("7_fireball"), ExtResource("8_knives"), ExtResource("9_spark"), ExtResource("10_second_wind"), ExtResource("11_blood_pact")]
+Abilities = [ExtResource("7_fireball"), ExtResource("8_knives"), ExtResource("9_spark"), ExtResource("10_second_wind"), ExtResource("11_blood_pact"), ExtResource("12_leap"), ExtResource("13_beam")]
 
 [node name="AutoAttack" type="Node" parent="Player"]
 script = ExtResource("4_cooldown")
@@ -73,7 +76,7 @@ horizontal_alignment = 1
 
 [node name="Hint" type="Label" parent="Layout"]
 layout_mode = 2
-text = "Click an ability or press 1-5; hover one for its cost and cooldown. Fireball and Spark spend mana, Throwing Knives has three charges, Second Wind is free but slow, and Blood Pact is paid in health. The auto-attack is a standalone Cooldown node."
+text = "Click an ability or press 1-7; hover one for its cost and cooldown. Fireball and Spark spend mana, Throwing Knives has three charges, Second Wind is free but slow, and Blood Pact is paid in health. Hold Charged Jump and release it: the longer the hold, the higher the jump and its cost. Hold Beam to drain mana for as long as it lasts. The auto-attack is a standalone Cooldown node."
 autowrap_mode = 3
 
 [node name="PlayerHealthBar" type="Control" parent="Layout" node_paths=PackedStringArray("Target")]
@@ -100,6 +103,17 @@ layout_mode = 2
 theme_override_constants/separation = 8
 script = ExtResource("6_ability_bar")
 Target = NodePath("../../Player/Abilities")
+
+[node name="JumpArea" type="Control" parent="Layout"]
+custom_minimum_size = Vector2(0, 110)
+layout_mode = 2
+
+[node name="Jumper" type="ColorRect" parent="Layout/JumpArea"]
+layout_mode = 0
+offset_top = 86.0
+offset_right = 24.0
+offset_bottom = 110.0
+color = Color(0.4, 0.9, 0.5, 1)
 
 [node name="Dummy" type="HBoxContainer" parent="Layout"]
 layout_mode = 2
