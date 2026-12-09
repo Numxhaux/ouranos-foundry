@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using GdUnit4;
 using Godot;
 using Ouranos.Foundry.Features.Camera.Nodes;
@@ -198,6 +200,82 @@ public partial class CameraFollow2DTests
 
         // Assert
         camera.GlobalPosition.ShouldBe(new Vector2(500f, 300f));
+
+        root.Free();
+    }
+
+    // ---- Look-ahead easing and speed ----
+
+    [TestCase]
+    public void Process_WithoutLookAheadSmoothing_LeadsInFullAtOnce()
+    {
+        // Arrange
+        var (root, target, camera, follow) = Create();
+        follow
+            .With(CameraFollow2D.PropertyName.LookAhead, new Vector2(0.5f, 0f))
+            .With(CameraFollow2D.PropertyName.LookAheadSmoothing, 0f);
+        TreeRoot.AddChild(root);
+
+        // Act: one frame at 120 px/s.
+        target.Position += new Vector2(2f, 0f);
+        follow._Process(1.0 / 60.0);
+
+        // Assert
+        (camera.GlobalPosition.X - target.GlobalPosition.X).ShouldBe(60f, 0.01f);
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Process_WithLookAheadSpeed_LeadsAtThatSpeedThenHoldsAndComesBackTheSameWay()
+    {
+        // Arrange: a lead of 24 px at 80 px/s, moving one pixel a frame.
+        var (root, target, camera, follow) = Create();
+        follow
+            .With(CameraFollow2D.PropertyName.LookAhead, new Vector2(0.3f, 0f))
+            .With(CameraFollow2D.PropertyName.LookAheadSmoothing, 0f)
+            .With(CameraFollow2D.PropertyName.LookAheadSpeed, 60f)
+            .With(CameraFollow2D.PropertyName.PixelSnap, (int)CameraPixelSnap.On);
+        TreeRoot.AddChild(root);
+        var leads = new List<float>();
+
+        // Act: walk for a second, then stand for one.
+        for (var frame = 0; frame < 120; frame++)
+        {
+            if (frame < 60)
+            {
+                target.Position += new Vector2(80f / 60f, 0f);
+            }
+
+            follow._Process(1.0 / 60.0);
+            leads.Add(Mathf.Round(camera.GlobalPosition.X - target.GlobalPosition.X));
+        }
+
+        // Assert
+        leads.Take(24).ShouldBe(Enumerable.Range(1, 24).Select(lead => (float)lead));
+        leads.Skip(24).Take(36).ShouldAllBe(lead => lead == 24f);
+        leads.Skip(60).Take(24).ShouldBe(Enumerable.Range(0, 24).Select(lead => 23f - lead));
+        leads.Skip(84).ShouldAllBe(lead => lead == 0f);
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Process_WithLookAheadSpeed_ShrugsOffAOneFrameSpike()
+    {
+        // Arrange
+        var (root, target, camera, follow) = Create();
+        follow
+            .With(CameraFollow2D.PropertyName.LookAhead, new Vector2(0.3f, 0f))
+            .With(CameraFollow2D.PropertyName.LookAheadSpeed, 60f);
+        TreeRoot.AddChild(root);
+
+        // Act: a dash of 200 px in one frame.
+        target.Position += new Vector2(200f, 0f);
+        follow._Process(1.0 / 60.0);
+
+        // Assert
+        (camera.GlobalPosition.X - target.GlobalPosition.X).ShouldBeInRange(0f, 1.01f);
 
         root.Free();
     }
