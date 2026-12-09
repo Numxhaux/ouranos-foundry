@@ -285,4 +285,172 @@ public class DebugConsoleTests
 
         console.Free();
     }
+
+    private static InputEventKey KeyEvent(Key key, bool pressed = true, char unicode = '\0')
+    {
+        return new InputEventKey
+        {
+            Keycode = key,
+            PhysicalKeycode = key,
+            Pressed = pressed,
+            Unicode = unicode,
+        };
+    }
+
+    [TestCase]
+    public void KeyEvents_WhileOpen_TypeIntoTheInputLineAndNeverReachUnhandledInput()
+    {
+        // Arrange
+        var console = CreateConsole();
+        var root = ((SceneTree)Engine.GetMainLoop()).Root;
+        var probe = new UnhandledKeyProbe();
+        root.AddChild(probe);
+        console.Open();
+
+        // Act: a letter, a bare Shift (which a LineEdit ignores) and a key release.
+        root.PushInput(KeyEvent(Key.D, unicode: 'd'));
+        root.PushInput(KeyEvent(Key.Shift));
+        root.PushInput(KeyEvent(Key.D, pressed: false));
+        root.PushInput(KeyEvent(Key.F5));
+
+        // Assert
+        InputOf(console).Text.ShouldBe("d");
+        probe.UnhandledKeys.ShouldBeEmpty();
+        probe.Unhandled.ShouldBeEmpty();
+
+        probe.Free();
+        console.Free();
+    }
+
+    [TestCase]
+    public void KeyEvents_WhileClosed_ReachUnhandledInput()
+    {
+        // Arrange
+        var console = CreateConsole();
+        var root = ((SceneTree)Engine.GetMainLoop()).Root;
+        var probe = new UnhandledKeyProbe();
+        root.AddChild(probe);
+        console.Open();
+        console.Close();
+
+        // Act
+        root.PushInput(KeyEvent(Key.Shift));
+
+        // Assert
+        probe.UnhandledKeys.ShouldBe([Key.Shift]);
+        probe.Unhandled.ShouldBe([Key.Shift]);
+
+        probe.Free();
+        console.Free();
+    }
+
+    [TestCase]
+    public void KeyPress_WhileOpenWithoutFocus_GivesTheInputLineTheKeyboardBack()
+    {
+        // Arrange
+        var console = CreateConsole();
+        var root = ((SceneTree)Engine.GetMainLoop()).Root;
+        var input = InputOf(console);
+        console.Open();
+        root.PushInput(KeyEvent(Key.A, unicode: 'a'));
+        input.ReleaseFocus();
+        var typingAfterRelease = TextInputFocus.IsTyping(console);
+
+        // Act
+        root.PushInput(KeyEvent(Key.B, unicode: 'b'));
+
+        // Assert
+        typingAfterRelease.ShouldBeFalse();
+        input.Text.ShouldBe("ab");
+        TextInputFocus.IsTyping(console).ShouldBeTrue();
+
+        console.Close();
+        TextInputFocus.IsTyping(console).ShouldBeFalse();
+        console.Free();
+    }
+
+    [TestCase]
+    public void Ready_InALowResolutionViewport_UsesSmallTextAndATallerPanel()
+    {
+        // Arrange
+        var viewport = new SubViewport { Size = new Vector2I(320, 180) };
+        ((SceneTree)Engine.GetMainLoop()).Root.AddChild(viewport);
+        var console = new DebugConsole();
+
+        // Act
+        viewport.AddChild(console);
+        var input = InputOf(console);
+        var panel = (Control)console.FindChild("Panel", recursive: true, owned: false);
+
+        // Assert
+        input.GetThemeFontSize("font_size").ShouldBe(8);
+        panel.AnchorBottom.ShouldBeGreaterThan(console.Height);
+        panel.AnchorBottom.ShouldBeLessThanOrEqualTo(1f);
+        input.GetCombinedMinimumSize().Y.ShouldBeLessThan(20f);
+
+        viewport.Free();
+    }
+
+    [TestCase]
+    public void ViewportResize_UpdatesTheAutomaticFontSize()
+    {
+        // Arrange
+        var viewport = new SubViewport { Size = new Vector2I(320, 180) };
+        ((SceneTree)Engine.GetMainLoop()).Root.AddChild(viewport);
+        var console = new DebugConsole();
+        viewport.AddChild(console);
+        var input = InputOf(console);
+        var panel = (Control)console.FindChild("Panel", recursive: true, owned: false);
+
+        // Act
+        viewport.Size = new Vector2I(1280, 720);
+
+        // Assert
+        input.GetThemeFontSize("font_size").ShouldBe(14);
+        panel.AnchorBottom.ShouldBe(console.Height, 0.0001f);
+
+        viewport.Free();
+    }
+
+    [TestCase]
+    public void FontSize_WhenSet_OverridesTheAutomaticSizeForTheConsoleAndOverlay()
+    {
+        // Arrange
+        var viewport = new SubViewport { Size = new Vector2I(320, 180) };
+        ((SceneTree)Engine.GetMainLoop()).Root.AddChild(viewport);
+        var console = new DebugConsole().With(DebugConsole.PropertyName.FontSize, 10);
+
+        // Act
+        viewport.AddChild(console);
+        var exported = InputOf(console).GetThemeFontSize("font_size");
+        console.SetFontSize(12);
+
+        // Assert
+        exported.ShouldBe(10);
+        InputOf(console).GetThemeFontSize("font_size").ShouldBe(12);
+        console.Overlay.ShouldNotBeNull();
+        console.Overlay.FontSize.ShouldBe(12);
+
+        viewport.Free();
+    }
+
+    [TestCase]
+    public void Open_MovesTheOverlayBelowThePanelUntilClosed()
+    {
+        // Arrange
+        var console = CreateConsole();
+        var panel = (Control)console.FindChild("Panel", recursive: true, owned: false);
+        var overlay = console.Overlay.ShouldNotBeNull();
+
+        // Act
+        console.Open();
+        var whileOpen = overlay.AnchorTop;
+        console.Close();
+
+        // Assert
+        whileOpen.ShouldBe(panel.AnchorBottom);
+        overlay.AnchorTop.ShouldBe(0f);
+
+        console.Free();
+    }
 }
