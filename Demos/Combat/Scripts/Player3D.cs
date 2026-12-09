@@ -4,8 +4,8 @@ using Ouranos.Foundry.Features.Combat.Nodes;
 namespace Ouranos.Foundry.Demos.Combat;
 
 /// <summary>
-/// The 3D twin of <see cref="Player2D"/>: moves on the ground plane with the arrow keys
-/// and swings on Enter/Space.
+/// The 3D twin of <see cref="Player2D"/>: moves on the ground plane with the arrow keys,
+/// swings on Enter/Space and fires on F.
 /// </summary>
 public partial class Player3D : Node3D
 {
@@ -27,6 +27,9 @@ public partial class Player3D : Node3D
     [Export]
     public Node3D? SwingVisual { get; private set; }
 
+    [Export]
+    public PackedScene? ProjectileScene { get; private set; }
+
     public override void _PhysicsProcess(double delta)
     {
         var direction = Input.GetVector("ui_left", "ui_right", "ui_up", "ui_down");
@@ -44,6 +47,15 @@ public partial class Player3D : Node3D
         if (inputEvent.IsActionPressed("ui_accept"))
         {
             Sword?.Activate(SwingDuration);
+        }
+        else if (
+            inputEvent is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F }
+            && ProjectileScene?.Instantiate() is Projectile3D projectile
+        )
+        {
+            // Beside the player, not under it, so it doesn't move with the player.
+            GetParent().AddChild(projectile);
+            projectile.Launch(GlobalPosition, (Aim ?? this).GlobalBasis.X, this, "player");
         }
     }
 }
