@@ -25,3 +25,4 @@ Cooldown = 1.0
 MinChargeTime = 0.15
 MaxChargeTime = 1.5
 CostMode = 1
+SlotKind = &"held"

@@ -22,3 +22,4 @@ Icon = SubResource("GradientTexture2D_icon")
 Cost = 25.0
 CostType = &"mana"
 CostMode = 2
+SlotKind = &"held"

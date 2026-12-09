@@ -10,7 +10,8 @@ namespace Ouranos.Foundry.Demos.Abilities;
 /// <summary>
 /// The abilities are plain resources. This script owns the mana pool, tells the component
 /// how each <c>CostType</c> is paid, and gives the abilities their effects through
-/// <c>AbilityActivated</c>. A standalone <see cref="Cooldown"/> paces the auto-attack.
+/// <c>AbilityActivated</c>. An <see cref="AbilityLoadout"/> equips four of them at a time,
+/// and a standalone <see cref="Cooldown"/> paces the auto-attack.
 /// </summary>
 public partial class AbilitiesDemo : Control
 {
@@ -27,6 +28,9 @@ public partial class AbilitiesDemo : Control
 
     [Export]
     public AbilityComponent? Abilities { get; private set; }
+
+    [Export]
+    public AbilityLoadout? Loadout { get; private set; }
 
     [Export]
     public HealthComponent? DummyHealth { get; private set; }
@@ -50,6 +54,12 @@ public partial class AbilitiesDemo : Control
     public Container? ActionButtons { get; private set; }
 
     [Export]
+    public OptionButton? SlotPicker { get; private set; }
+
+    [Export]
+    public Container? EquipButtons { get; private set; }
+
+    [Export]
     public RichTextLabel? EventLog { get; private set; }
 
     [Export]
@@ -59,10 +69,16 @@ public partial class AbilitiesDemo : Control
 
     public override void _Ready()
     {
-        if (Health is null || Abilities is null || DummyHealth is null || AutoAttack is null)
+        if (
+            Health is null
+            || Abilities is null
+            || Loadout is null
+            || DummyHealth is null
+            || AutoAttack is null
+        )
         {
             GD.PushError(
-                "AbilitiesDemo: Health, Abilities, DummyHealth and AutoAttack must be assigned."
+                "AbilitiesDemo: Health, Abilities, Loadout, DummyHealth and AutoAttack must be assigned."
             );
             return;
         }
@@ -80,6 +96,18 @@ public partial class AbilitiesDemo : Control
         DummyHealth.HealthChanged += OnDummyHealthChanged;
         DummyHealth.HealthDepleted += OnDummyDepleted;
         OnDummyHealthChanged(DummyHealth.CurrentHealth, DummyHealth.MaxHealth);
+
+        // The player picks the loadout here, so it starts from a chosen one rather than
+        // from AutoEquip.
+        string[] starting = ["fireball", "knives", "spark", "leap"];
+        var slots = Loadout.GetSlots();
+        for (var i = 0; i < slots.Length && i < starting.Length; i++)
+        {
+            Loadout.Equip(slots[i], starting[i]);
+        }
+
+        Loadout.SlotChanged += OnSlotChanged;
+        BuildEquipControls();
 
         AutoAttack.BecameReady += OnAutoAttackReady;
         AutoAttack.Start();
@@ -107,6 +135,11 @@ public partial class AbilitiesDemo : Control
             Abilities.AbilityReady -= OnAbilityReady;
             Abilities.ChargeStarted -= OnChargeStarted;
             Abilities.ChargeCancelled -= OnChargeCancelled;
+        }
+
+        if (Loadout is not null)
+        {
+            Loadout.SlotChanged -= OnSlotChanged;
         }
 
         if (DummyHealth is not null)
@@ -138,10 +171,11 @@ public partial class AbilitiesDemo : Control
 
     public override void _UnhandledKeyInput(InputEvent @event)
     {
-        // The number keys activate the abilities in bar order. Charged ones are held
+        // The number keys activate the slots in bar order. Charged abilities are held
         // while the key is.
         if (
             Abilities is null
+            || Loadout is null
             || @event is not InputEventKey { Echo: false } key
             || key.Keycode < Key.Key1
             || key.Keycode > Key.Key9
@@ -150,14 +184,13 @@ public partial class AbilitiesDemo : Control
             return;
         }
 
-        var abilities = Abilities.GetAbilities();
+        var slots = Loadout.GetSlots();
         var index = (int)(key.Keycode - Key.Key1);
-        if (index >= abilities.Length)
+        if (index >= slots.Length || Loadout.GetSlot(slots[index]) is not { } ability)
         {
             return;
         }
 
-        var ability = abilities[index];
         if (!key.Pressed)
         {
             Abilities.ReleaseCharge(ability.Id);
@@ -170,6 +203,63 @@ public partial class AbilitiesDemo : Control
         {
             Abilities.Activate(ability.Id);
         }
+    }
+
+    private void BuildEquipControls()
+    {
+        if (Abilities is null || Loadout is null || SlotPicker is null || EquipButtons is null)
+        {
+            return;
+        }
+
+        for (var i = 0; i < Loadout.Slots.Count; i++)
+        {
+            var kind = Loadout.Slots[i].Kind;
+            SlotPicker.AddItem(kind.IsEmpty ? $"Slot {i + 1}" : $"Slot {i + 1} ({kind} only)");
+        }
+
+        foreach (var ability in Abilities.GetAbilities())
+        {
+            var button = new Button { Text = ability.Definition.DisplayName };
+            button.Connect(
+                BaseButton.SignalName.Pressed,
+                Callable.From(() => EquipInPickedSlot(ability))
+            );
+            EquipButtons.AddChild(button);
+        }
+
+        var clear = new Button { Text = "Clear slot" };
+        clear.Connect(
+            BaseButton.SignalName.Pressed,
+            Callable.From(() => Loadout.Unequip(Loadout.GetSlots()[SlotPicker.Selected]))
+        );
+        EquipButtons.AddChild(clear);
+    }
+
+    private void EquipInPickedSlot(AbilityInstance ability)
+    {
+        if (Loadout is null || SlotPicker is null)
+        {
+            return;
+        }
+
+        // Refused when the slot's kind isn't the ability's.
+        if (!Loadout.Equip(Loadout.GetSlots()[SlotPicker.Selected], ability.Id))
+        {
+            Log(
+                $"{SlotPicker.GetItemText(SlotPicker.Selected)} doesn't take "
+                    + $"{ability.Definition.DisplayName}."
+            );
+        }
+    }
+
+    private void OnSlotChanged(StringName slot, AbilityInstance? ability)
+    {
+        Log(
+            ability is null
+                ? $"{slot} is empty."
+                : $"{slot} holds {ability.Definition.DisplayName}."
+        );
     }
 
     private bool CanPay(AbilityInstance ability, float cost)
