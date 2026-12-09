@@ -91,4 +91,17 @@ public class CameraMathTests
         // Assert
         CameraMath.ClampViewCentre(0f, min: 100f, max: 300f, halfView: 160f).ShouldBe(200f);
     }
+
+    [TestCase]
+    public void SnapToPixelsFrom_IsTheNearestPlaceWholePixelsFromTheAnchor()
+    {
+        // Assert
+        CameraMath.SnapToPixelsFrom(10.4f, anchor: 3.25f).ShouldBe(10.25f);
+        CameraMath.SnapToPixelsFrom(10.9f, anchor: 3.25f).ShouldBe(11.25f);
+        CameraMath.SnapToPixelsFrom(-10.9f, anchor: 3.25f).ShouldBe(-10.75f);
+        CameraMath.SnapToPixelsFrom(3.25f, anchor: 3.25f).ShouldBe(3.25f);
+        CameraMath
+            .SnapToPixelsFrom(new Vector2(10.4f, -2.1f), new Vector2(0.5f, 0.25f))
+            .ShouldBe(new Vector2(10.5f, -1.75f));
+    }
 }
