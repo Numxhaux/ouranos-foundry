@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using GdUnit4;
 using Godot;
 using Ouranos.Foundry.Features.Camera.Nodes;
+using Ouranos.Foundry.Features.Camera.Types;
 using Shouldly;
 
 namespace Ouranos.Foundry.Tests.Features.Camera;
@@ -85,6 +86,26 @@ public partial class CameraShake2DTests
             Mathf.Abs(offset.X) <= 16f && Mathf.Abs(offset.Y + 40f) <= 12f
         );
         camera.Rotation.ShouldNotBe(0f);
+
+        camera.Free();
+    }
+
+    [TestCase]
+    public void Process_WithPixelSnap_ShakesInWholePixels()
+    {
+        // Arrange
+        var (camera, shake) = Create();
+        shake
+            .With(CameraShake2D.PropertyName.Decay, 0f)
+            .With(CameraShake2D.PropertyName.PixelSnap, (int)CameraPixelSnap.On);
+        shake.AddTrauma(1f);
+
+        // Act
+        var offsets = RecordOffsets(camera, shake, 120);
+
+        // Assert
+        offsets.ShouldContain(offset => offset.DistanceTo(new Vector2(0f, -40f)) > 2f);
+        offsets.ShouldAllBe(offset => offset == offset.Round());
 
         camera.Free();
     }
