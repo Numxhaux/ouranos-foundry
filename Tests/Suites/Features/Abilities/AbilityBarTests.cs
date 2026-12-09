@@ -365,4 +365,134 @@ public class AbilityBarTests
 
         root.Free();
     }
+
+    // ---- Loadout ----
+
+    private static AbilityLoadout AddLoadout(Node root, AbilityComponent component)
+    {
+        var loadout = new AbilityLoadout()
+            .With(AbilityLoadout.PropertyName.Target, component)
+            .With(
+                AbilityLoadout.PropertyName.Slots,
+                new Godot.Collections.Array<AbilitySlotDefinition>
+                {
+                    new() { Id = "q" },
+                    new() { Id = "w" },
+                }
+            )
+            .With(AbilityLoadout.PropertyName.AutoEquip, false);
+        root.AddChild(loadout);
+        loadout._Ready();
+        return loadout;
+    }
+
+    [TestCase]
+    public void MonitorLoadout_ShowsAnEntryPerSlotWithTheEmptyOnesDisabled()
+    {
+        // Arrange
+        var (root, component, bar) = CreateBar();
+        var loadout = AddLoadout(root, component);
+        component.Grant(MakeAbility(id: "fireball", cooldown: 0));
+        component.Grant(MakeAbility(id: "dash", displayName: "Dash"));
+        loadout.Equip("w", "fireball");
+
+        // Act
+        bar.MonitorLoadout(loadout);
+
+        // Assert
+        var entries = Entries(bar);
+        entries.Select(entry => entry.Text).ShouldBe(["", "Fireball"]);
+        entries[0].Disabled.ShouldBeTrue();
+        entries[0].TooltipText.ShouldBe("q");
+        entries[1].Disabled.ShouldBeFalse();
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Ready_WhenLoadoutIsSet_ShowsItsSlotsInsteadOfTheTargetsAbilities()
+    {
+        // Arrange
+        var (root, component, bar) = CreateBar();
+        var loadout = AddLoadout(root, component);
+        bar.Set(AbilityBar.PropertyName.Loadout, loadout);
+        component.Grant(MakeAbility(id: "fireball"));
+        component.Grant(MakeAbility(id: "dash"));
+        component.Grant(MakeAbility(id: "leap"));
+
+        // Act
+        bar._Ready();
+
+        // Assert
+        Entries(bar).Length.ShouldBe(2);
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void SlotChanged_ReplacesOnlyThatSlotsEntryInPlace()
+    {
+        // Arrange
+        var (root, component, bar) = CreateBar();
+        var loadout = AddLoadout(root, component);
+        component.Grant(MakeAbility(id: "fireball"));
+        component.Grant(MakeAbility(id: "dash", displayName: "Dash"));
+        loadout.Equip("w", "fireball");
+        bar.MonitorLoadout(loadout);
+        var untouched = Entries(bar)[1];
+
+        // Act
+        loadout.Equip("q", "dash");
+
+        // Assert
+        var entries = Entries(bar);
+        entries.Select(entry => entry.Text).ShouldBe(["Dash", "Fireball"]);
+        entries[1].ShouldBe(untouched);
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void Pressed_WhenShowingALoadout_ActivatesTheSlotsAbility()
+    {
+        // Arrange
+        var (root, component, bar) = CreateBar();
+        var loadout = AddLoadout(root, component);
+        var fireball = component.Grant(MakeAbility(id: "fireball"))!;
+        loadout.Equip("q", "fireball");
+        bar.MonitorLoadout(loadout);
+
+        // Act
+        Entries(bar)[0].EmitSignal(BaseButton.SignalName.Pressed);
+        bar._Process(0);
+
+        // Assert
+        fireball.IsReady.ShouldBeFalse();
+        Entries(bar)[0].Disabled.ShouldBeTrue();
+        LabelText(Entries(bar)[0]).ShouldBe("12");
+
+        root.Free();
+    }
+
+    [TestCase]
+    public void MonitorAbilityComponent_AfterALoadout_ShowsEveryAbilityAgain()
+    {
+        // Arrange
+        var (root, component, bar) = CreateBar();
+        var loadout = AddLoadout(root, component);
+        component.Grant(MakeAbility(id: "fireball"));
+        component.Grant(MakeAbility(id: "dash"));
+        component.Grant(MakeAbility(id: "leap"));
+        bar.MonitorLoadout(loadout);
+
+        // Act
+        bar.MonitorAbilityComponent(component);
+        loadout.Equip("q", "fireball");
+
+        // Assert
+        bar.Loadout.ShouldBeNull();
+        Entries(bar).Length.ShouldBe(3);
+
+        root.Free();
+    }
 }

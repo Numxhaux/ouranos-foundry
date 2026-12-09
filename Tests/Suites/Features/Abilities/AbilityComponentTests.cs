@@ -877,4 +877,32 @@ public class AbilityComponentTests
 
         component.Free();
     }
+
+    // ---- Use checks ----
+
+    [TestCase]
+    public void Activate_WhenAnyUseCheckRefuses_IsBlocked()
+    {
+        // Arrange
+        var (component, log) = CreateComponent();
+        component.Grant(MakeAbility(cooldown: 0));
+        var allowed = false;
+        component.UseChecks += _ => allowed;
+        component.UseChecks += _ => true;
+        log.Clear();
+
+        // Act
+        var whileRefused = component.Activate("fireball");
+        var canWhileRefused = component.CanActivate("fireball");
+        allowed = true;
+        var whileAllowed = component.Activate("fireball");
+
+        // Assert
+        whileRefused.ShouldBeFalse();
+        canWhileRefused.ShouldBeFalse();
+        whileAllowed.ShouldBeTrue();
+        log.ShouldBe(["Failed(fireball,Blocked)", "Activated(fireball)"]);
+
+        component.Free();
+    }
 }
