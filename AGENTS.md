@@ -212,6 +212,7 @@ Write every issue and PR from the templates in [`docs/templates/`](docs/template
 - **Status effects:** `Features/StatusEffects/README.md`. Covers stacking policies, tick timing, `UpdateMode` and the definition hooks.
 - **Debug tools:** `Features/DebugTools/README.md`. Covers the console, overlay, release-build behaviour and GDScript registration.
 - **Persistence:** `Features/Persistence/README.md`. Covers `ISaveable` (in Core, so any feature can implement it), `SaveManager` slots, the file format and migrations.
+- **Quests:** `Features/Quests/README.md`. Covers objectives and how events move them, the quest lifecycle, `AutoStart`, achievements and saving.
 - **Reputation:** `Features/Reputation/README.md`. Covers scopes and how a change spreads along their line, pinned scopes, tiers, conditions and saving.
 - **Scene flow:** `Features/SceneFlow/README.md`. Covers scene changes and loading, transitions, splash screens and the `GameLoop` boot rules.
 

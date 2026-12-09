@@ -28,6 +28,7 @@ public partial class DemoLauncher : Control
             "Procedural Generation",
             "res://Demos/ProceduralGeneration/Scenes/ProceduralGeneration.tscn"
         ),
+        ("Quests", "res://Demos/Quests/Scenes/QuestsDemo.tscn"),
         ("Reputation", "res://Demos/Reputation/Scenes/ReputationDemo.tscn"),
         ("Scene Flow", "res://Demos/SceneFlow/Scenes/SceneFlowDemo.tscn"),
         ("Stats", "res://Demos/Stats/Scenes/StatsDemo.tscn"),
