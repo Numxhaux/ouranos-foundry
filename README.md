@@ -26,6 +26,7 @@ Shared Godot C# library for building games. Features are self-contained vertical
 | [LootTables](addons/ouranos_foundry/Features/LootTables/README.md) | Weighted, deterministic, nestable loot tables as Godot resources |
 | [Persistence](addons/ouranos_foundry/Features/Persistence/README.md) | Save slots for any `ISaveable`: atomic, versioned JSON files with migrations |
 | [ProceduralGeneration](addons/ouranos_foundry/Features/ProceduralGeneration/README.md) | Seeded world blueprint and on-demand chunk generation pipeline |
+| [Quests](addons/ouranos_foundry/Features/Quests/README.md) | Quests with count and reach objectives driven by events, achievements on the same progress logic, a quest log and saving |
 | [Reputation](addons/ouranos_foundry/Features/Reputation/README.md) | Standing per scope (region, faction, town, character) with inheritance along the scope tree, pinned scopes, named tiers and inspector conditions |
 | [SceneFlow](addons/ouranos_foundry/Features/SceneFlow/README.md) | Scene changes with transitions and background loading, splash screens, and a pausable game loop |
 | [StatusEffects](addons/ouranos_foundry/Features/StatusEffects/README.md) | Timed, ticking and stacking buffs and debuffs with a buff bar |
