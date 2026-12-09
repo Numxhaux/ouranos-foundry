@@ -268,4 +268,64 @@ public class InputHandlerComponentTests
         handler.Free();
         disabled.Free();
     }
+
+    [TestCase]
+    public void Read_WhileTypingInATextField_IgnoresActionsButKeepsTheTarget()
+    {
+        // Arrange
+        var root = ((SceneTree)Engine.GetMainLoop()).Root;
+        var handler = new InputHandlerComponent();
+        var line = new LineEdit();
+        root.AddChild(handler);
+        root.AddChild(line);
+        line.Edit();
+        Input.ActionPress("ui_left");
+        Input.ActionPress("ui_accept");
+
+        // Act
+        handler.SetTarget(new Vector2(30, 40));
+        var typing = handler.Read();
+        line.Unedit();
+        var after = handler.Read();
+        ReleaseAll();
+
+        // Assert
+        typing.Direction.ShouldBe(Vector2.Zero);
+        typing.JumpPressed.ShouldBeFalse();
+        typing.JumpHeld.ShouldBeFalse();
+        typing.Target.ShouldBe(new Vector2(30, 40));
+        after.Direction.ShouldBe(Vector2.Left);
+        after.JumpHeld.ShouldBeTrue();
+
+        handler.Free();
+        line.Free();
+    }
+
+    [TestCase]
+    public void Read_WhileTypingWithIgnoreActionsWhileTypingOff_StillReadsActions()
+    {
+        // Arrange
+        var root = ((SceneTree)Engine.GetMainLoop()).Root;
+        var handler = new InputHandlerComponent().With(
+            InputHandlerComponent.PropertyName.IgnoreActionsWhileTyping,
+            false
+        );
+        var line = new LineEdit();
+        root.AddChild(handler);
+        root.AddChild(line);
+        line.Edit();
+        Input.ActionPress("ui_left");
+
+        // Act
+        var typing = line.IsEditing();
+        var input = handler.Read();
+        ReleaseAll();
+
+        // Assert
+        typing.ShouldBeTrue();
+        input.Direction.ShouldBe(Vector2.Left);
+
+        handler.Free();
+        line.Free();
+    }
 }
