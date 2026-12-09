@@ -135,4 +135,36 @@ public partial class CameraFollow3DTests
 
         root.Free();
     }
+
+    [TestCase]
+    public void Process_WithLookAheadSpeed_LeadsAtThatSpeedThenHolds()
+    {
+        // Arrange: a lead of 3 m at 6 m/s, moving 2 m a second.
+        var (root, target, camera, follow) = Create();
+        follow
+            .With(CameraFollow3D.PropertyName.LookAhead, 0.5f)
+            .With(CameraFollow3D.PropertyName.LookAheadSmoothing, 0f)
+            .With(CameraFollow3D.PropertyName.LookAheadSpeed, 2f);
+        TreeRoot.AddChild(root);
+
+        // Act
+        for (var i = 0; i < 60; i++)
+        {
+            target.Position += new Vector3(0.1f, 0f, 0f);
+            follow._Process(1.0 / 60.0);
+        }
+
+        var afterASecond = camera.GlobalPosition.X - target.GlobalPosition.X;
+        for (var i = 0; i < 60; i++)
+        {
+            target.Position += new Vector3(0.1f, 0f, 0f);
+            follow._Process(1.0 / 60.0);
+        }
+
+        // Assert
+        afterASecond.ShouldBe(2f, 0.01f);
+        (camera.GlobalPosition.X - target.GlobalPosition.X).ShouldBe(3f, 0.01f);
+
+        root.Free();
+    }
 }
