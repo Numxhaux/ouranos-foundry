@@ -21,11 +21,14 @@ public partial class Projectile2DTests
     private static Projectile2D CreateProjectile(
         float speed = 600f,
         float maxRange = 0f,
-        int pierce = 1
+        int pierce = 1,
+        Shape2D? shape = null
     )
     {
         var hitbox = new Hitbox2D();
-        hitbox.AddChild(new CollisionShape2D { Shape = new CircleShape2D { Radius = 4f } });
+        hitbox.AddChild(
+            new CollisionShape2D { Shape = shape ?? new CircleShape2D { Radius = 4f } }
+        );
 
         var projectile = new Projectile2D()
             .With(Projectile2D.PropertyName.Speed, speed)
@@ -314,6 +317,62 @@ public partial class Projectile2DTests
         // Assert
         projectile.IsFlying.ShouldBeTrue();
         projectile.GlobalPosition.X.ShouldBe(1000f, 0.01f);
+
+        world.Free();
+    }
+
+    [TestCase]
+    public async Task PhysicsProcess_WhenAStepEndsFlushAgainstAWall_StopsThere()
+    {
+        // Arrange: 4 units a frame with a nose 8 ahead, so the tenth step ends exactly on
+        // the wall's face at 48.
+        var projectile = CreateProjectile(
+            speed: 240f,
+            shape: new RectangleShape2D { Size = new Vector2(16f, 6f) }
+        );
+        var wall = CreateWall(x: 50f);
+        var target = CreateTarget(x: 80f);
+        var world = await CreateWorld(projectile, wall, target);
+        var hits = RecordHits(projectile);
+        Node? blockedBy = null;
+        projectile.Blocked += collider => blockedBy = collider;
+
+        // Act
+        projectile.Launch(Vector2.Zero, Vector2.Right);
+        for (var frame = 0; frame < 30 && projectile.IsFlying; frame++)
+        {
+            projectile._PhysicsProcess(Frame);
+        }
+
+        // Assert
+        blockedBy.ShouldBe(wall);
+        hits.ShouldBeEmpty();
+        projectile.GlobalPosition.X.ShouldBeInRange(36f, 44f);
+
+        world.Free();
+    }
+
+    [TestCase]
+    public async Task PhysicsProcess_WhenLaunchedInsideAWall_IsBlockedWhereItIs()
+    {
+        // Arrange: the muzzle of a shooter standing against the wall is inside it.
+        var projectile = CreateProjectile(speed: 600f);
+        var wall = CreateWall(x: 0f);
+        var target = CreateTarget(x: 50f);
+        var world = await CreateWorld(projectile, wall, target);
+        var hits = RecordHits(projectile);
+        Node? blockedBy = null;
+        projectile.Blocked += collider => blockedBy = collider;
+
+        // Act
+        projectile.Launch(Vector2.Zero, Vector2.Right);
+        projectile._PhysicsProcess(0.5);
+
+        // Assert
+        blockedBy.ShouldBe(wall);
+        hits.ShouldBeEmpty();
+        projectile.IsFlying.ShouldBeFalse();
+        projectile.GlobalPosition.ShouldBe(Vector2.Zero);
 
         world.Free();
     }
