@@ -46,9 +46,9 @@ addons/ouranos_foundry/   Shipped addon (keep this path: icons are referenced by
     Types/        Plain C# types: records, enums, structs (no Godot base class)
     Utils/        Static helpers and plain helper classes
     README.md     Pieces, usage, extension points
-  Core/           Shared, feature-agnostic code (e.g. SeededRng, WeightedRandom, FoundryRandom, StateMachine, LogLevel, UpdateMode, Bresenham, StableId)
+  Core/           Shared, feature-agnostic code (e.g. SeededRng, WeightedRandom, FoundryRandom, StateMachine, NodePool, LogLevel, UpdateMode, Bresenham, StableId)
     Attributes/
-    Nodes/        Shared nodes (StateMachine, State)
+    Nodes/        Shared nodes (StateMachine, State, StatBlock, NodePool)
     Resources/    Shared resources (FoundryRandom)
     Types/
     Utils/
@@ -198,6 +198,11 @@ Write every issue and PR from the templates in [`docs/templates/`](docs/template
 - For weighted picks use `Core.Utils.WeightedRandom` (`Pick`/`PickIndex`), not a hand-rolled cumulative loop.
 - To expose randomness to the inspector or GDScript, export a `FoundryRandom` resource (seed + salt) or a `long Seed` (`SeededRng` isn't a Variant type, so APIs that take one are C#-only).
 - Never use `System.Random`, `GD.Randi()`/`GD.Randf()` or `RandomNumberGenerator` in features. Demos may seed from the clock; a feature may only behind an opt-out export (`LootTableRoller.AutoSeed`).
+
+### Pooling (all features)
+- Nodes that are spawned and freed constantly (projectiles, effects, pickups, floating text) come from a Core `NodePool`; see `Core/README.md#pooling`.
+- A scene that may be pooled ends itself with `NodePool.Recycle(this)` instead of `QueueFree()`. It works either way: an unpooled node is freed.
+- Per-use setup goes in `IPoolable.OnTakenFromPool`, not `_Ready`, which runs once per instance.
 
 ### Per-feature
 - **Abilities:** `Features/Abilities/README.md`. Covers the activation checks, cost wiring, charge and recharge rules, held (charged) activations and their cost modes, loadout slots, `UpdateMode` and the standalone `Cooldown`.
