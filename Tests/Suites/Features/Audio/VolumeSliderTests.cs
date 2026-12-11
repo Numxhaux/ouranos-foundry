@@ -28,6 +28,26 @@ public class VolumeSliderTests
     }
 
     [TestCase]
+    public void Scene_WhenMinimumWidthIsSetBeforeScript_KeepsTheSceneWidth()
+    {
+        // Arrange
+        var scene = ResourceLoader.Load<PackedScene>("res://Fixtures/VolumeSliderNarrow.tscn");
+
+        // Act
+        var slider = scene.Instantiate<VolumeSlider>();
+        try
+        {
+            // Assert
+            slider.CustomMinimumSize.X.ShouldBe(60f);
+            slider.Size.X.ShouldBe(60f);
+        }
+        finally
+        {
+            slider.Free();
+        }
+    }
+
+    [TestCase]
     public void Value_WhenChanged_SetsTheBusVolume()
     {
         // Arrange
