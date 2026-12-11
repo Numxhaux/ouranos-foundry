@@ -207,7 +207,7 @@ Write every issue and PR from the templates in [`docs/templates/`](docs/template
 - **Combat:** `Features/Combat/README.md`. Covers hitboxes and hurtboxes, the team and self-hit rules, activations and rehits, invulnerability windows, and projectiles.
 - **Loot tables:** `Features/LootTables/README.md`. Covers the entry hierarchy, `IsEligible`/`Resolve` overrides, and the depth and cycle limits.
 - **Procedural generation:** `Features/ProceduralGeneration/README.md`. Covers the two pass types, `[RequiresPasses]`, and threading.
-- **Health:** `Features/Health/README.md`. Covers the component, the `ModifyDamage`/`ModifyHeal` hooks, `Kill`/`Revive`, UI monitors, `MaxHealthProvider` and serialization.
+- **Health:** `Features/Health/README.md`. Covers the component, the `ModifyDamage`/`ModifyHeal` hooks, `Kill`/`Revive`, max health from a `StatBlock` or `MaxHealthProvider`, serialization, and the UI monitors with their bring-your-own-bar and override hooks.
 - **Interaction:** `Features/Interaction/README.md`. Covers interactables, focus selection, hold-to-use, the first-person ray and the prompt.
 - **Status effects:** `Features/StatusEffects/README.md`. Covers stacking policies, tick timing, `UpdateMode` and the definition hooks.
 - **Debug tools:** `Features/DebugTools/README.md`. Covers the console, overlay, release-build behaviour and GDScript registration.
